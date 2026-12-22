@@ -984,20 +984,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .open #news {
   display: none;
 }
-.modes {
-  display: flex;
-  gap: 5px;
-  margin: 12px 0;
-}
-.mode {
-  border: 1px solid #806947;
-  flex: 1;
-  font: 18px Label;
-}
-.mode[aria-pressed="true"] {
-  color: var(--ink);
-  background: var(--mint);
-}
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -1024,9 +1010,6 @@ aside p {
   #foe,
   #weak {
     font-size: 15px;
-  }
-  .mode {
-    font-size: 16px;
   }
   #skill small {
     letter-spacing: 0;
@@ -1100,14 +1083,6 @@ main i {
   font: 14px Label;
   padding: 3px 6px;
 }
-.mode span {
-  display: block;
-  font: 15px Label;
-  opacity: 0.86;
-}
-.mode {
-  min-height: 54px;
-}
 aside .hint {
   margin-block: 8px;
 }
@@ -1165,15 +1140,15 @@ aside .hint {
   }
 }
 /* The entire authored scene is the safe frame. Fill surplus space with ambience. */
-main:before {
-  content: "";
+main .backdrop {
   position: absolute;
-  inset: -4%;
-  background:
-    linear-gradient(#100c12cc, #181017a6, #100c12ef),
-    var(--backdrop) center/cover;
-  filter: blur(13px);
+  inset: -2%;
+  width: 104%;
+  height: 104%;
+  object-fit: cover;
+  filter: blur(5px) brightness(0.76);
   z-index: -3;
+  pointer-events: none;
 }
 main canvas,
 main.open canvas,
@@ -1785,6 +1760,240 @@ main:not(.open) #order {
   #deck #skill .bar {
     display: block;
   }
+}
+/* Blend the playable frame into the same painted hall behind the controls. */
+main:not(.open) canvas {
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 13%, #000 80%, transparent),
+    linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-composite: intersect;
+  box-shadow: none;
+}
+@media (orientation: portrait) {
+  main:not(.open) canvas {
+    mask-image: linear-gradient(transparent, #000 14%, #000 74%, transparent);
+  }
+  main:not(.open) .shade {
+    background: linear-gradient(
+      #0e0910a6,
+      transparent 29%,
+      transparent 50%,
+      #100912bd 91%
+    );
+  }
+  .backdrop {
+    object-position: center top;
+  }
+  #order,
+  .vitals,
+  #skill,
+  .location,
+  #enemy {
+    text-shadow: 0 2px 4px #100811;
+  }
+}
+.equipped {
+  background: linear-gradient(100deg, #40302b, #241e23);
+  padding: 10px 14px;
+  border-left: 2px solid var(--mint);
+  margin: 8px 0 14px;
+}
+.equipped small {
+  color: var(--mint);
+  font-size: 13px;
+}
+.equipped div,
+.equipped span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.equipped div {
+  margin-top: 4px;
+  flex-wrap: wrap;
+  font: 17px Label;
+}
+.equipped .current {
+  color: var(--mint);
+}
+.sequence button[aria-pressed="true"] {
+  background: linear-gradient(150deg, #2f564e, #203332);
+  border-color: var(--mint);
+  box-shadow: inset 0 -3px var(--mint);
+  color: #aef5df;
+}
+.sequence button:disabled {
+  opacity: 0.5;
+}
+.sequence.slots {
+  margin: 6px 0 0;
+}
+.slots button {
+  gap: 1px;
+  padding: 5px 0;
+  font: 15px Label;
+}
+.slots b {
+  display: grid;
+  place-items: center;
+  height: min(40px, 11vw);
+  font: 22px Label;
+}
+.slots button[aria-pressed="true"] small {
+  color: var(--mint);
+}
+[data-nav="remove"] {
+  font: 17px Label;
+  color: var(--gold);
+  text-decoration: underline;
+  padding: 0 6px;
+}
+.choices {
+  margin: 0 0 10px;
+}
+.choices button {
+  color: var(--cream);
+  padding: 7px 0;
+  font-size: 18px;
+}
+.choices span {
+  display: block;
+  color: var(--gold);
+  font-size: 15px;
+}
+.result {
+  min-height: 40px;
+  color: var(--cream);
+  font: 17px Label;
+  margin: 4px 0 8px;
+}
+.result b {
+  white-space: nowrap;
+  color: var(--mint);
+}
+.links button[data-nav="edit"],
+.link[data-nav="edit"] {
+  background: #e7b469;
+  color: #281820;
+}
+aside > .row:first-child {
+  position: sticky;
+  top: 0;
+  background: #211b20;
+  z-index: 1;
+}
+@media (max-width: 680px) {
+  .equipped {
+    padding: 7px 9px;
+  }
+  .equipped div,
+  .equipped span {
+    gap: 4px;
+    font-size: 15px;
+  }
+  .equipped i {
+    width: 23px;
+  }
+  .choices button {
+    font-size: 16px;
+  }
+  aside h2 {
+    font-size: 35px;
+  }
+  .slots button {
+    font-size: 14px;
+  }
+}
+.result b {
+  display: block;
+  color: var(--mint);
+  white-space: normal;
+  margin-bottom: 4px;
+}
+.result {
+  font-size: 16px;
+}
+details,
+.guide h3 {
+  border-top: 1px solid #705337;
+  margin-top: 8px;
+}
+summary {
+  cursor: pointer;
+  color: var(--gold);
+  font: 20px Label;
+  padding: 13px 0;
+}
+details[open] summary {
+  color: var(--mint);
+}
+details p,
+.guide p {
+  font: 18px/1.3 Label;
+  margin: 8px 0 14px;
+}
+.guide h3 {
+  padding-top: 12px;
+  font-size: 22px;
+}
+details table {
+  border-collapse: collapse;
+  width: 100%;
+  font: 17px Label;
+  margin: 9px 0;
+}
+details th,
+details td {
+  padding: 8px 3px;
+  border-block: 1px solid #544037;
+  text-align: right;
+}
+details th:first-child,
+details td:first-child {
+  text-align: left;
+}
+details th {
+  color: var(--mint);
+}
+details td span {
+  display: block;
+  color: var(--gold);
+  font-size: 14px;
+}
+.traits {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 10px 0 16px;
+}
+.traits span {
+  font: 15px Label;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #dfc497;
+  border: 1px solid #805c36;
+  padding: 3px 9px;
+}
+aside .tabs {
+  margin: 6px 0 14px;
+}
+aside .tabs button {
+  font-size: 17px;
+}
+aside .keepsakes {
+  border: none;
+  padding-top: 0;
+}
+aside .links button {
+  font: 19px Title;
+  letter-spacing: -0.04em;
+}
+aside .links [data-nav="edit"] {
+  flex: 1.4;
+  clip-path: polygon(3% 0, 100% 0, 96% 100%, 0 100%);
+}
+aside > .row:first-child {
+  border-bottom: 1px solid #77573580;
 }
 </style>
 <script type="module">
@@ -3412,10 +3621,37 @@ export const foes = [
   { id: 4, hp: 138, hit: 38, weak: 1, drop: 4 },
 ];
 export const relics = [
-  ["Lich Skull", "Bone Rush"],
-  ["Ember Jar", "Firebrand"],
-  ["Coffin Bell", "Death Knell"],
+  ["Lich Skull", "Bone Rush", ["Physical", "Bones"]],
+  ["Ember Jar", "Firebrand", ["Magic", "Ignite"]],
+  ["Coffin Bell", "Death Knell", ["Magic", "Healing", "Haunt"]],
 ];
+export const tagged = (id, tag) => relics[id][2].includes(tag);
+export const shortName = (id) => relics[id][0].split(" ").at(-1);
+export function statBenefit(s, index) {
+  const ids = [...new Set(s.rotation)];
+  if (index === 0 || index === 3) {
+    const tag = index === 0 ? "Physical" : "Magic";
+    const names = ids.filter((id) => tagged(id, tag)).map(shortName);
+    return names.length ? names.join(" & ") + " power" : null;
+  }
+  if (index === 6) {
+    const healing = ids.some((id) => tagged(id, "Healing"));
+    const burn = s.rotation.some(
+      (id, j) =>
+        tagged(id, "Haunt") &&
+        tagged(s.rotation[(j + 1) % s.rotation.length], "Ignite"),
+    );
+    return healing && burn
+      ? "Healing & burn"
+      : healing
+        ? "Healing"
+        : burn
+          ? "Burn"
+          : null;
+  }
+  if (index === 5 && !(s.pending ?? s.stats)[4]) return null;
+  return attributes[index][1];
+}
 export const lootNames = [
   "Lich Skull",
   "Ember Jar",
@@ -3451,10 +3687,10 @@ export function fresh(now) {
 }
 export const level = (s) => 1 + Math.floor(s.xp / 50);
 export const attributes = [
-  ["Attack", "Skull power", 3],
+  ["Attack", "Physical power", 3],
   ["Max HP", "Health", 10],
   ["Defence", "Less damage per hit", 2],
-  ["Magic", "Jar & Bell power", 3],
+  ["Magic", "Magic power", 3],
   ["Crit rate", "Chance per cast", 5],
   ["Crit damage", "Extra critical damage", 15],
   ["Alchemy", "Healing & burn", 25],
@@ -3484,7 +3720,9 @@ export const castTime = (s) => duration(s) - 4625;
 export const life = (s) => 100 + 5 * (level(s) - 1) + 10 * s.stats[1];
 export const power = (s, i) =>
   24 +
-  3 * s.stats[i === 0 ? 0 : 3] +
+  3 *
+    (Number(tagged(i, "Physical")) * s.stats[0] +
+      Number(tagged(i, "Magic")) * s.stats[3]) +
   2 * (level(s) - 1) +
   6 * s.ranks[i] +
   2 * Math.floor(s.casts[i] / 4);
@@ -3502,10 +3740,10 @@ export function plan(s) {
     ),
   );
   const lost = s.injury + hit >= life(s);
-  const bell = skill === 2,
-    process = haunted && skill === 0,
-    cremate = haunted && skill === 1,
-    ash = fragments && skill === 1;
+  const bell = tagged(skill, "Haunt"),
+    process = haunted && tagged(skill, "Bones"),
+    cremate = haunted && tagged(skill, "Ignite"),
+    ash = fragments && tagged(skill, "Ignite");
   const name = process
     ? "Funeral Procession"
     : cremate
@@ -3528,12 +3766,12 @@ export function plan(s) {
         (crit ? 1.5 + 0.15 * s.stats[5] : 1),
     );
   const alchemy = 1 + s.stats[6] * 0.25;
-  const heal = bell
+  const heal = tagged(skill, "Healing")
     ? Math.min(s.injury + hit, Math.round(base * 0.22 * alchemy))
     : 0;
   const effects = {};
   if (bell) effects.haunted = true;
-  if (skill === 0) effects.fragments = true;
+  if (tagged(skill, "Bones")) effects.fragments = true;
   if (cremate) effects.burn = Math.round(base * 0.55 * alchemy);
   return {
     skill,
@@ -3557,15 +3795,17 @@ export function configure(s, rotation) {
     !Array.isArray(rotation) ||
     !rotation.length ||
     rotation.length > capacity(s) ||
-    !rotation.every((i) => [0, 1, 2].includes(i) && s.bag[i])
+    !rotation.every((i) => Number.isInteger(i) && !!relics[i] && s.bag[i])
   )
     return false;
+  if (s.lock) s.lock = { ...s.lock, restart: true };
   s.rotation = [...rotation];
   s.turn = 0;
   return true;
 }
 export function upgrade(s, i) {
-  if (![0, 1, 2].includes(i) || !s.bag[i] || s.gold < cost(s, i)) return false;
+  if (!(Number.isInteger(i) && !!relics[i]) || !s.bag[i] || s.gold < cost(s, i))
+    return false;
   s.gold -= cost(s, i);
   s.ranks[i]++;
   return true;
@@ -3585,7 +3825,7 @@ function resolveRound(s) {
     return;
   }
   s.casts[result.skill]++;
-  if (s.rotation[s.turn] === result.skill)
+  if (!result.restart && s.rotation[s.turn] === result.skill)
     s.turn = (s.turn + 1) % s.rotation.length;
   if (!result.won) {
     s.injury += result.hit - result.heal;
@@ -3717,7 +3957,7 @@ export function restore(json, now) {
 
 // Resolve the same turns as live combat, including locked casts and mastery.
 // A zero means retreat before victory. Never spend or award live inventory.
-export function forecast(s, rotation, rank = -1) {
+export function forecast(s, rotation, rank = -1, trace = null) {
   const copy = {
     ...s,
     casts: [...s.casts],
@@ -3729,6 +3969,15 @@ export function forecast(s, rotation, rank = -1) {
   if (rank >= 0) copy.ranks[rank]++;
   for (let turns = 1; turns <= 12; turns++) {
     const p = plan(copy);
+    if (trace)
+      trace.push({
+        name: p.lost ? "Retreat" : p.name,
+        hit: p.hit,
+        damage: p.lost ? 0 : p.damage,
+        heal: p.lost ? 0 : p.heal,
+        enemy: Math.max(0, p.hp - copy.wounds - (p.lost ? 0 : p.damage)),
+        hp: p.lost ? 0 : life(copy) - copy.injury - p.hit + p.heal,
+      });
     if (p.lost) return 0;
     if (p.won) return turns;
     resolveRound(copy);
@@ -3738,7 +3987,7 @@ export function forecast(s, rotation, rank = -1) {
 }
 
 export function following(s, p = plan(s)) {
-  if (p.lost) return s.rotation[0];
+  if (p.lost || p.restart) return s.rotation[0];
   return s.rotation[
     (s.turn + Number(s.rotation[s.turn] === p.skill)) % s.rotation.length
   ];
@@ -4166,9 +4415,13 @@ if (away > 1)
   );
 save();
 const main = $("main");
-main.style.setProperty("--backdrop", "url(" + room.src + ")");
+const backdrop = room.cloneNode();
+backdrop.className = "backdrop";
+backdrop.alt = "";
+main.prepend(backdrop);
 main.insertAdjacentHTML("beforeend", '<button id="order"></button>');
-$("#order").onclick = () => $("#skill").click();
+$("#order").onclick = (e) =>
+  openBag(-3, Number(e.target.closest("[data-index]")?.dataset.index ?? 0));
 $("#skill").insertAdjacentHTML("beforebegin", '<div id="deck"></div>');
 $("#deck").append($("#skill"), $("#order"));
 
@@ -4212,23 +4465,41 @@ $("#skill").insertAdjacentHTML(
   "beforeend",
   '<span id="next"><small>Next</small>' + symbol(0) + "<span></span></span>",
 );
-const modes = [[0], [1], [0, 1]];
-const outcome = (n) =>
-  n === null
-    ? "Locked"
-    : n === 0
-      ? "Retreat"
-      : n === Infinity
-        ? "12+ turns"
-        : n === 1
-          ? "1 turn"
-          : n + " turns";
+
+function prediction(r) {
+  const turns = forecast(game, r),
+    enemy = roster[foes[game.wave].id][0];
+  if (turns === 0) return "You run out of HP before defeating " + enemy + ".";
+  if (turns === Infinity)
+    return "No result within 12 turns against " + enemy + ".";
+  return (
+    "You defeat " +
+    enemy +
+    (turns === 1
+      ? " this turn."
+      : " in " + turns + " turns, including this one.")
+  );
+}
 const newJar = () =>
   game.bag[1] && !game.casts[1] && !game.rotation.includes(1);
 
 const newBell = () =>
   game.bag[2] && !game.casts[2] && !game.rotation.includes(2);
 let draft = [];
+function statRow([label, description, gain], i, values, a) {
+  const benefit = statBenefit(game, i);
+  const effect = benefit
+    ? `${benefit} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}`
+    : i === 5
+      ? "Needs crit rate"
+      : description + " · inactive";
+  return `<div class="attribute" data-attribute="${i}">
+ <div>${label}<span>${effect}</span></div>
+ <b>${benefit ? values[i] : "—"}</b>
+ <button data-stat="${i}" data-delta="-1" aria-label="Reduce ${label}" ${!a[i] ? "disabled" : ""}>−</button>
+ <span>${a[i]}</span>
+ <button data-stat="${i}" data-delta="1" aria-label="Raise ${label}" ${!points(game) || a[i] >= cap(i) ? "disabled" : ""}>+</button></div>`;
+}
 function sheetView() {
   const a = game.pending ?? game.stats;
   const preview = { ...game, stats: a };
@@ -4245,38 +4516,75 @@ function sheetView() {
   return `<section class="character"><div class="row"><small>Merchant · Lv. ${level(game)}</small><b>${points(game)} points</b></div>
  <div class="xp"><b style="width:${(game.xp % 50) * 2}%"></b></div>
  <div class="row"><span>${game.xp % 50} / 50 XP</span><span>+2 points per level</span></div></section>
- ${attributes
-   .map(
-     ([label, detail, gain], i) => `<div class="attribute">
- <div>${label}<span>${detail} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}</span></div>
- <b>${values[i]}</b>
- <button data-stat="${i}" data-delta="-1" aria-label="Reduce ${label}" ${!a[i] ? "disabled" : ""}>−</button>
- <span>${a[i]}</span>
- <button data-stat="${i}" data-delta="1" aria-label="Raise ${label}" ${!points(game) || a[i] >= cap(i) ? "disabled" : ""}>+</button></div>`,
-   )
-   .join("")}
- <p class="hint">${game.pending ? "Changes take effect next turn. " : ""}Reassign freely with − and +. Raise crit rate to enable critical hits. The Bell heals. Cremation burns again on your next cast.</p>
+ ${attributes.map((attr, i) => statRow(attr, i, values, a)).join("")}
+ <p class="hint">${game.pending ? "Changes take effect next turn. " : ""}Reassign freely with − and +. Bonuses follow the tags in your saved rotation. Inactive bonuses return when you equip a matching relic.</p>
  <button class="link" data-nav="reset">Refund all points</button>`;
 }
+const trail = [];
+let target = 0,
+  discard = null;
+const pageName = (i) =>
+  i === -1 ? "Bag" : i === -2 ? "Stats" : i === -3 ? "Rotation" : lootNames[i];
+const dirty = () => selected === -3 && draft.join() !== game.rotation.join();
+function activeSequence() {
+  return `<div class="equipped"><small>${game.paused ? "Paused" : game.lock?.restart ? "Next turn" : "Auto-cast"} · saved rotation</small><div>${game.rotation.map((id, j) => `<span class="${game.turn === j ? "current" : ""}">${symbol(id)}${shortName(id)}</span>`).join(" › ")} ↻</div></div>`;
+}
+function breakdown() {
+  const trace = [];
+  forecast(game, draft, -1, trace);
+  const foe = roster[foes[game.wave].id][0];
+  return `<details class="analysis"><summary>Why this result?</summary>
+ <p>${foe} attacks first. ${relics[foes[game.wave].weak][1]} deals 50% more damage here. ${game.lock ? "The first cast is already locked." : ""}</p>
+ ${dirty() ? `<p>Saved rotation · ${prediction(game.rotation)}</p>` : ""}
+ <small>${dirty() ? "Proposed" : "Saved"} rotation · HP after each turn</small>
+ <table><thead><tr><th>Action</th><th>You</th><th>${foe}</th></tr></thead><tbody>
+ ${trace.map((r, j) => `<tr><td>${j + 1}. ${r.name}<span>−${r.hit} HP${r.heal ? " · +" + r.heal + " healed" : ""} · ${r.damage} damage dealt</span></td><td>${r.hp}</td><td>${r.enemy}</td></tr>`).join("")}
+ </tbody></table></details>`;
+}
 function editor() {
-  const next = draft.length ? outcome(forecast(game, draft)) : "Choose a skill";
-  return `<div class="row"><small>Repeat in order</small><span class="tag">${next}</span></div>
- <div class="sequence slots">${[0, 1, 2, 3, 4].map((j) => `<button data-remove="${j}" ${draft[j] === undefined ? "disabled" : ""}><small>${j + 1}</small>${draft[j] !== undefined ? symbol(draft[j]) : j < capacity(game) ? "+" : j === 3 ? "1 key" : "Lv. 4"}</button>`).join("")}</div>
- <p class="hint">Tap a slot to remove it. Add up to ${capacity(game)} casts below, including repeats. ${capacity(game) < 5 ? "Slot 4 unlocks with the first key, slot 5 at level 4." : ""}</p>
- <div class="sequence">${relics.map((r, j) => `<button data-add="${j}" ${!game.bag[j] || draft.length === capacity(game) ? "disabled" : ""}>${symbol(j)}${game.bag[j] ? r[1] : "Locked"}</button>`).join("")}</div>
- <button class="brass upgrade" data-nav="apply" ${!draft.length ? "disabled" : ""}>Set rotation</button>
- <p class="hint">${game.lock ? "The current cast is committed. " : ""}Effects clear when the encounter ends.</p>
- <div class="recipes">
+  const limit = capacity(game);
+  const gap = draft.indexOf(null);
+  const valid = draft.length > 0 && gap === -1;
+  const hint = !draft.length
+    ? "Pick a relic for slot 1."
+    : gap !== -1
+      ? "Fill slot " + (gap + 1) + " before saving."
+      : !dirty()
+        ? "Choose a slot, then tap a relic to fill or replace it."
+        : game.lock
+          ? "Current cast finishes first. Slot 1 starts next turn."
+          : "Saving starts at slot 1 this turn.";
+  return `${activeSequence()}
+ <div class="row"><small>1 · Choose a slot</small><span class="tag">${dirty() ? "Unsaved" : "Saved"}</span></div>
+ <div class="sequence slots">${[0, 1, 2, 3, 4]
+   .map((j) => {
+     const id = draft[j],
+       locked = j >= limit;
+     const caption = locked
+       ? j === 3
+         ? "1 key"
+         : "Lv. 4"
+       : id == null
+         ? "Empty"
+         : shortName(id);
+     return `<button data-slot="${j}" aria-label="Slot ${j + 1} · ${caption}" aria-pressed="${target === j}" ${locked ? "disabled" : ""}><small>${j + 1}</small>${id != null ? symbol(id) : "<b>" + (locked ? "◆" : "+") + "</b>"}${caption}</button>`;
+   })
+   .join("")}</div>
+ <div class="row"><small>2 · Relic for slot ${target + 1}</small><button data-nav="remove" ${draft[target] == null ? "disabled" : ""}>Remove</button></div>
+ <div class="sequence choices">${relics.map(([name, skill], j) => `<button data-pick="${j}" aria-pressed="${draft[target] === j}" ${!game.bag[j] ? "disabled" : ""}>${symbol(j)}${name}<span>${game.bag[j] ? skill : j === 1 ? "Beat Cutpurse" : "Beat Watchman"}</span></button>`).join("")}</div>
+ <div class="result" aria-live="polite">${valid ? `<b>${dirty() ? "If saved" : "Current forecast"} · ${prediction(draft)}</b>` : ""}${hint}</div>
+ <button class="brass upgrade" data-nav="apply" ${valid && dirty() ? "" : "disabled"}>Save rotation</button>
+ <p class="hint">Casts run automatically from left to right and repeat. New loot never equips itself.</p>
+ ${valid ? breakdown() : ""}
+ <details class="recipes"><summary>How relics work together</summary>
  <p><b>Bone Ash</b> · Skull → Jar<br>Ignite fragments for 40% more damage.</p>
  <p><b>Death Knell</b> · Bell<br>Heal, inflict Haunted and reduce the next hit by 60%.</p>
  <p><b>Funeral Procession</b> · Bell → Skull<br>Six skeletons deal double damage.</p>
- <p><b>Cremation</b> · Bell → Jar<br>80% more damage and a burn on the next cast.</p></div>`;
+ <p><b>Cremation</b> · Bell → Jar<br>80% more damage and a burn on the next cast.</p></details>`;
 }
 function upgradeHint(i) {
   if (i === 2)
     return "Use before the Skull or Jar · 60% less damage from the next hit.";
-  const before = forecast(game, [i]),
-    after = forecast(game, [i], i);
   const boosted = {
     ...game,
     lock: null,
@@ -4292,31 +4600,18 @@ function upgradeHint(i) {
       (power(game, i) + 6) +
       " base power. Current cast locked."
     );
-  if (before === 0 && after === 0) {
-    const gold = retryPrice(game, i);
-    if (gold === 0)
-      return "Ready to win on a fresh attempt with " + relics[i][1] + ".";
-    if (gold !== null)
-      return (
-        "Winning retry with " +
-        relics[i][1] +
-        " alone · " +
-        gold +
-        " gold in upgrades at current mastery."
-      );
-  }
   return (
-    "Next rank alone · " +
+    "Next rank · " +
     damage +
-    " damage · " +
-    (before === after
-      ? "still " + outcome(after)
-      : outcome(before) + " → " + outcome(after))
+    " damage against " +
+    roster[foes[game.wave].id][0] +
+    " with this relic."
   );
 }
+let tab = "Relics";
 function inventory() {
   const tiles = game.bag
-    .slice(0, 3)
+    .slice(0, relics.length)
     .map((n, j) => {
       if (!n) return "";
       const marker =
@@ -4330,18 +4625,35 @@ function inventory() {
     .join("");
   const items = game.bag
     .map((n, j) =>
-      j < 3 || !n
+      j < relics.length || !n
         ? ""
         : `<div>${symbol(j)}<span>${lootNames[j]}</span>×${n}</div>`,
     )
     .join("");
-  return `<small>Relics · usable in combat</small><div class="items">${tiles}</div>
- <p class="note">Tap a relic to spend gold on its power.</p>
- <section class="keepsakes"><small>Items · collection only</small>${items || "<p>No keepsakes yet.</p>"}</section>`;
+  const tabs = ["Relics", "Items", "Guide"]
+    .map(
+      (name) =>
+        `<button data-tab="${name}" class="${tab === name ? "on" : ""}" aria-pressed="${tab === name}">${name}</button>`,
+    )
+    .join("");
+  const content = {
+    Relics: `<div class="items">${tiles}</div><p class="note">Tap a relic to inspect or upgrade it. New finds stay in the bag until you equip them.</p>`,
+    Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
+    Guide: `<div class="guide"><h3>How combat works</h3><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
+  };
+  return `<div class="tabs">${tabs}</div>${content[tab]}`;
 }
 function ledger() {
-  const i = selected,
-    available = game.bag[1] > 0;
+  const opened = Array.from(
+    panel.querySelectorAll("details[open]"),
+    (e) => e.className,
+  );
+  renderPage();
+  for (const detail of panel.querySelectorAll("details"))
+    detail.open = opened.includes(detail.className);
+}
+function renderPage() {
+  const i = selected;
   const title =
     i === -2
       ? "The Merchant"
@@ -4351,75 +4663,51 @@ function ledger() {
           ? "Bottomless Bag"
           : lootNames[i];
 
-  const buttons = modes
-    .map(
-      (r, j) =>
-        '<button class="mode" data-mode="' +
-        j +
-        '" aria-pressed="' +
-        (game.rotation.join() === r.join()) +
-        '" ' +
-        (!available && j ? "disabled" : "") +
-        ">" +
-        ["Bone Rush", "Firebrand", "Alternate"][j] +
-        "<span>" +
-        outcome(forecast(game, r)) +
-        "</span>" +
-        "</button>",
-    )
-    .join("");
   let html =
     '<div class="row"><button class="crumb" data-nav="back">‹　' +
-    (i === -1 ? "Tithe Chapel" : "Bag") +
+    (trail.length ? pageName(trail.at(-1).page) : "Tithe Chapel") +
     '</button><span class="stat">' +
     game.gold +
     ' gold</span><button class="close" aria-label="Close bag" data-nav="close">×</button></div><h2>' +
     title +
     "</h2>";
+  if (discard !== null) {
+    panel.innerHTML =
+      html +
+      '<h3>Discard unsaved changes?</h3><p class="hint">Your saved rotation will stay active.</p><button class="brass upgrade" data-nav="keep">Keep editing</button><button class="link" data-nav="discard">Discard changes</button>';
+    return;
+  }
   if (i === -2 || i === -3) {
     panel.innerHTML = html + (i === -2 ? sheetView() : editor());
     return;
   }
-  if (i === -1)
-    html += `<div class="links"><button data-nav="stats">Stats · ${points(game)} pts</button><button data-nav="edit">Edit rotation ›</button></div><div class="activeLine">${game.rotation.map((id) => relics[id][1]).join(" → ")} · ${outcome(forecast(game, game.rotation))}</div>`;
-  else if (i < 3)
-    html += '<button class="link" data-nav="edit">Edit rotation ›</button>';
+  if (game.lock?.restart)
+    html +=
+      '<p class="hint" role="status">Rotation saved. Slot 1 starts next turn.</p>';
   const weakness = foes[game.wave].weak;
-  if (i < 0 || i < 2) {
+  if (i === -1)
     html +=
-      '<div class="row"><small>Quick picks</small><span class="tag">' +
-      duration(game) / 1000 +
-      ' s per turn</span></div><div class="modes">' +
-      buttons +
-      '</div><p class="hint">' +
-      (!available
-        ? "Beat Cutpurse to unlock the Ember Jar."
-        : roster[foes[game.wave].id][0] +
-          " takes 50% more damage from " +
-          relics[weakness][1] +
-          ". Turns to win include this turn.") +
-      (game.lock ? " Changes apply next turn." : "") +
-      "</p>";
-  }
+      activeSequence() +
+      `<div class="links"><button data-nav="edit">Edit rotation ›</button><button data-nav="stats">Stats · ${points(game)} pts ›</button></div>`;
+  else if (i < relics.length)
+    html += `<p class="hint">${
+      game.rotation.includes(i)
+        ? "Equipped in slot " +
+          game.rotation
+            .map((id, n) => (id === i ? n + 1 : null))
+            .filter(Boolean)
+            .join(", ")
+        : "In bag · not equipped"
+    }</p><button class="link" data-nav="edit">Edit rotation ›</button>`;
   if (i < 0) {
-    html +=
-      inventory() +
-      ' <div class="detail"><small>Chapel ' +
-      game.depth +
-      " · " +
-      game.bag[4] +
-      " keys</small><p>The first key unlocks slot 4 and the Coffin Bell. Each key marks a harder circuit. Each defeat restores your health for a retry.</p><p>Level " +
-      level(game) +
-      " · " +
-      game.xp +
-      ' XP. Every 50 XP adds 5 health and 2 power to all relics, plus 2 stat points.</p><p class="hint">' +
-      (volatile
-        ? "Storage unavailable. This session is temporary."
-        : "Saved in this browser · Up to 4 hours of away progress. Pause stops the clock.") +
-      "</p></div>";
+    html += inventory();
   } else {
-    html += '<div class="hero">' + symbol(i) + "</div>";
-    if (i < 3) {
+    html +=
+      '<div class="hero">' +
+      symbol(i) +
+      "</div>" +
+      `<div class="traits">${relics[i][2].map((t) => "<span>" + t + "</span>").join("")}</div>`;
+    if (i < relics.length) {
       const price = cost(game, i);
 
       html +=
@@ -4458,20 +4746,49 @@ function ledger() {
   }
   panel.innerHTML = html;
 }
-function openBag(i = -1) {
+function openBag(i = -1, index = 0) {
+  if (panel.hidden) {
+    trail.length = 0;
+    tab = "Relics";
+  } else trail.push({ page: selected, scroll: panel.scrollTop });
   selected = i;
+  if (i === -3) {
+    draft = [...game.rotation];
+    target = index;
+    discard = null;
+  }
   panel.hidden = false;
   main.classList.add("open");
   ledger();
   panel.scrollTop = 0;
 }
-function shut() {
-  panel.hidden = true;
-  main.classList.remove("open");
+function leave(close = false) {
+  if (dirty() && discard === null) {
+    discard = close;
+    ledger();
+    panel.scrollTop = 0;
+    return;
+  }
+  discard = null;
+  if (!close && trail.length) {
+    const previous = trail.pop();
+    selected = previous.page;
+    ledger();
+    panel.scrollTop = previous.scroll;
+  } else {
+    panel.hidden = true;
+    main.classList.remove("open");
+    trail.length = 0;
+    selected = -1;
+  }
 }
 function back() {
-  if (selected === -1) shut();
-  else openBag();
+  if (discard !== null) {
+    discard = null;
+    ledger();
+    return;
+  }
+  leave();
 }
 function update() {
   const locked = !!game.lock;
@@ -4489,24 +4806,50 @@ function update() {
 panel.onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  const { nav, id, mode } = b.dataset;
+  const { nav, id, slot: position, pick } = b.dataset;
   update();
+  if (b.dataset.tab) {
+    tab = b.dataset.tab;
+    ledger();
+    return;
+  }
   if (nav === "stats") return openBag(-2);
-  if (nav === "edit") {
-    draft = [...game.rotation];
-    return openBag(-3);
-  }
-  if (
-    nav === "apply" &&
-    (draft.join() === game.rotation.join() || configure(game, draft))
-  ) {
+  if (nav === "edit")
+    return openBag(-3, Math.max(0, game.rotation.indexOf(selected)));
+  if (nav === "keep") return back();
+  if (nav === "discard") return leave(discard);
+  if (nav === "apply" && dirty() && configure(game, draft)) {
     save();
+    announce(
+      game.lock
+        ? "Rotation saved · Slot 1 next turn"
+        : "Rotation saved · Starting at slot 1",
+    );
     paint();
-    return openBag();
+    return leave();
   }
-  if (b.dataset.add !== undefined && draft.length < capacity(game))
-    draft.push(+b.dataset.add);
-  if (b.dataset.remove !== undefined) draft.splice(+b.dataset.remove, 1);
+  if (position !== undefined) target = Number(position);
+  if (pick !== undefined) {
+    while (draft.length < target) draft.push(null);
+    draft[target] = Number(pick);
+  }
+  if (nav === "remove") {
+    draft.splice(target, 1);
+    while (draft.length && draft.at(-1) === null) draft.pop();
+  }
+  if (position !== undefined || pick !== undefined || nav === "remove") {
+    ledger();
+    panel
+      .querySelector(
+        position !== undefined
+          ? `[data-slot="${target}"]`
+          : pick !== undefined
+            ? `[data-pick="${pick}"]`
+            : `[data-slot="${target}"]`,
+      )
+      ?.focus({ preventScroll: true });
+    return;
+  }
   if (b.dataset.stat !== undefined)
     assign(game, +b.dataset.stat, +b.dataset.delta);
   if (nav === "reset") {
@@ -4514,20 +4857,15 @@ panel.onclick = (e) => {
     else game.stats.fill(0);
   }
   if (nav === "back") return back();
-  if (nav === "close") return shut();
+  if (nav === "close") return leave(true);
   if (id !== undefined) return openBag(+id);
-  if (mode !== undefined && game.rotation.join() !== modes[mode].join())
-    configure(game, modes[mode]);
   if (nav === "upgrade") upgrade(game, selected);
   save();
   ledger();
   paint();
 };
 $("#bag").onclick = () => openBag();
-$("#skill").onclick = () => {
-  draft = [...game.rotation];
-  openBag(-3);
-};
+$("#skill").onclick = () => openBag(-3);
 $(".vitals").insertAdjacentHTML("beforeend", '<button id="profile"></button>');
 $("#profile").onclick = () => openBag(-2);
 $("#news").onclick = () =>
@@ -4549,7 +4887,7 @@ $("#pause").onclick = () => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !panel.hidden) back();
   if (e.key.toLowerCase() === "b" && !e.ctrlKey && !e.metaKey)
-    panel.hidden ? openBag() : shut();
+    panel.hidden ? openBag() : leave(true);
 });
 function visualTick() {
   const tick = floor((game.elapsed * 24) / 1000);
@@ -4621,16 +4959,17 @@ function paint() {
   $("#skill i").style.setProperty("--x", p.skill * 50 + "%");
   $("#skill strong").textContent = relics[p.skill][1];
   const next = following(game, p);
-  const order = game.rotation.join() + "-" + game.turn + "-" + p.skill;
+  const order =
+    game.rotation.join() + "-" + game.turn + "-" + p.skill + "-" + !!p.restart;
   if ($("#order").dataset.order !== order) {
     $("#order").dataset.order = order;
-    const queued = game.rotation[game.turn] !== p.skill;
+    const queued = p.restart || game.rotation[game.turn] !== p.skill;
     $("#order").innerHTML =
       game.rotation
         .map((id, i) => {
           const active = i === game.turn;
           const label = active ? (queued ? "Next" : "Now") : String(i + 1);
-          return `<span aria-label="Slot ${i + 1} · ${relics[id][1]} ${active ? label : ""}" class="${active ? "active" : ""}"><small>${label}</small>${symbol(id)}</span>`;
+          return `<span data-index="${i}" aria-label="Slot ${i + 1} · ${relics[id][1]} ${active ? label : ""}" class="${active ? "active" : ""}"><small>${label}</small>${symbol(id)}</span>`;
         })
         .join('<b aria-hidden="true">›</b>') + '<b aria-hidden="true">↻</b>';
   }
@@ -4685,7 +5024,7 @@ function paint() {
                         ? " · Weakness hit"
                         : "")
                 : game.summary;
-  if (!game.paused && !p.lost && t >= 81 && t < 135) {
+  if (Date.now() >= until && !game.paused && !p.lost && t >= 81 && t < 135) {
     const bonus = p.crit ? " · Crit" : p.burn ? " · Burn" : "";
     $("#news").textContent =
       p.name +
