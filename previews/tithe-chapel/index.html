@@ -607,6 +607,19 @@ h3 {
   }
 }
 
+/* Draw the pause glyph even on phones without a Roman numeral font. */
+#pause[aria-label="Pause"] {
+  font-size: 0;
+}
+#pause[aria-label="Pause"]::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 15px;
+  border-inline: 4px solid currentColor;
+  vertical-align: middle;
+}
+
 /*Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
