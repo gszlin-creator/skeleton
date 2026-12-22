@@ -2323,7 +2323,15 @@ main.chapel.open canvas {
   overflow-wrap: anywhere;
 }
 </style>
+
 <script type="module">
+function strikeTick(t, returning) {
+  if (!returning || t <= 24 || t >= 66) return t;
+  if (t <= 36) return 24;
+  if (t <= 54) return t - 12;
+  return 42 + 2 * (t - 54);
+}
+const routeFrames=[[50,0,0,0],[52,0,0,0],[53,0,0,0],[54,0,0,0],[55,12,1,0],[56,24,2,0],[57,36,4,0],[58,48,5,0],[59,60,6,0],[66,72,7,0],[69,72,7,0],[73,72,7,0],[76,72,7,0,{"feet":[[-4.2,3,6,0],[4.2,3,-6,0]],"hip":[0,0,0],"chest":[0,0,0],"head":[0,0,0],"look":0,"bag":[0,0,0],"wrist":[9,10,16.575092]}],[77,72,7,0,{"feet":[[-4.469773224681526,6.804226065180615,4.698758767510927,0.46495571273128955],[4.710868337705784,3,-5.607826629345913,-0.08796459430051422]],"hip":[1.5692432518870032,-0.4225652889580218,0],"chest":[0.46352549156242107,0,0],"head":[0.49442719099991583,0,-0.3090169943749474],"look":0.07416407864998738,"bag":[1.0506577808748212,-0.3487720307012844,0.3090169943749474],"wrist":[9,10.618033988749895,16.525427]}],[79,72,7,0,{"feet":[[2.034470091981198,3.0000000000000004,7.0356898343257,0.8922123136195014],[6.475626715406786,5.351141009169892,-0.5264872528706497,-0.5152211951887262]],"hip":[-0.9698456662825804,0.1942449803494249,0],"chest":[1.2135254915624212,0,0],"head":[1.294427190999916,0,-0.8090169943749475],"look":0.1941640786499874,"bag":[2.750657780874821,-0.10950045018864914,0.8090169943749475],"wrist":[9,11.618033988749895,15.278552]}],[80,72,7,0,{"feet":[[-1.063834684895117,3.0000000000000004,7.246258052485716,0.4649557127312891],[6.271421246082589,6.804226065180615,-1.651206283153197,-0.08796459430051429]],"hip":[-1.5692432518870034,-0.36182945162449115,0],"chest":[1.4265847744427302,0,0],"head":[1.5216904260722457,0,-0.9510565162951535],"look":0.22825356391083684,"bag":[3.233592155403522,0.4661127986362547,0.9510565162951535],"wrist":[9,11.902113032590307,14.924387]}],[81,72,7,0,{"feet":[[-4.2,3.0000000000000004,5.999999999999999,0],[4.2,3.0000000000000004,-5.999999999999999,0]],"hip":[-4.0413344371862655e-16,-1.3783,0],"chest":[1.5,0,0],"head":[1.6,0,-1],"look":0.24,"bag":[3.4,-0.13045,1],"wrist":[9,12,14.7161195]}],[82,72,7,0,{"feet":[[-5.885618511024956,6.804226065180615,2.723362145955081,0.08796459430051394],[6.444433277975501,3.0000000000000004,-3.4798390373294463,-0.46495571273128944]],"hip":[1.5692432518870032,-1.3001893634271044,0],"chest":[1.4265847744427305,0,0],"head":[1.521690426072246,0,-0.9510565162951536],"look":0.22825356391083687,"bag":[3.2335921554035223,-1.0730770673358219,0.9510565162951536],"wrist":[9,11.902113032590307,14.667032]}],[84,72,7,0,{"feet":[[-2.0521512221346736,3.000000000000001,7.0305529911587445,0.3267256359733381],[5.749658448247815,5.351141009169893,3.0252864183772568,-1.0807078728348891]],"hip":[-0.9698456662825801,0.14112723907542282,0],"chest":[0.8816778784387098,0,0],"head":[0.9404564036679572,0,-0.5877852522924732],"look":0.14106846055019356,"bag":[1.9984698577944089,-0.07955673389778625,0.5877852522924732],"wrist":[9,11.175570504584947,15.4575245]}],[85,72,7,0,{"feet":[[-3.656653979096866,3.000000000000001,6.345776680372157,0.08796459430051429],[6.4388695820834885,6.804226065180615,0.7734113654845562,-0.4649557127312891]],"hip":[-1.5692432518870036,-0.11756551550994879,0],"chest":[0.4635254915624213,0,0],"head":[0.49442719099991606,0,-0.3090169943749475],"look":0.0741640786499874,"bag":[1.0506577808748214,0.15144922894316176,0.3090169943749475],"wrist":[9,10.618033988749895,16.074557]}],[96,72,7,0,{"feet":[[-4.2,3,7.94432],[4.2,3.70018,-10.11346]],"hip":[0.76321,-1.37865,0],"chest":[-0.3652,0,0.00228],"head":[0,0.20645,0],"wrist":[8.61868,10.01064,17.16728],"elbow":[0,0,0.35178],"bag":[1.42872,-0.13045,-0.4278]}],[97,65,6,0,{"feet":[[-4.2,3,3.97216],[4.2,4.13308,-10.30892]],"hip":[0.07641,-1.36745,0],"chest":[-0.29392,0,0.02451],"head":[0,0.17963,0],"wrist":[8.00212,9.852,16.83618],"elbow":[0,0,0.28314],"bag":[0.94278,-1.12865,0.0048]}],[86,58,6,0,{"feet":[[-4.2,3,0],[4.2,7.17534,-5.78782]],"hip":[-0.61141,-0.38535,0],"chest":[-0.11264,0,0.04503],"head":[0,-0.09195,0],"wrist":[7.54544,9.46776,12.41008],"elbow":[0,0,-0.69433],"bag":[0.09438,-1.11745,0.4209]}],[87,50,5,0,{"feet":[[-4.2,3,-3.97216],[4.2,7.26738,0.83201]],"hip":[-1.10747,0.2401,0],"chest":[0.10736,0,0.03192],"head":[0,-0.23318,0],"wrist":[6.979,9.3708,8.52368],"elbow":[0,0,-1.54375],"bag":[-0.75528,-0.13535,0.26805]}],[88,43,4,0,{"feet":[[-4.2,3,-7.94432],[4.2,4.81654,7.02119]],"hip":[-1.15473,-0.38045,0],"chest":[0.2937,0,0.00627],"head":[0,-0.04939,0],"wrist":[6.62088,8.68416,6.16258],"elbow":[0,0,-2.06934],"bag":[-1.36806,0.4901,-0.26595]}],[89,36,4,0,{"feet":[[-4.2,3.69992,-8.80266],[4.2,3,7.94432]],"hip":[-0.76271,-1.3783,0],"chest":[0.38148,0,0.0019],"head":[0,0.20398,0],"wrist":[6.68108,7.93176,4.77413],"elbow":[0,0,-2.34975],"bag":[-1.42644,-0.13045,-0.42765]}],[90,29,3,0,{"feet":[[-4.2,4.43572,-10.14246],[4.2,3,3.97216]],"hip":[-0.08951,-1.3671,0],"chest":[0.31944,0,0.02527],"head":[0,0.17478,0],"wrist":[7.32956,8.06064,4.44688],"elbow":[0,0,-2.35352],"bag":[-0.94218,-1.1283,0.0048]}],[91,22,2,0,{"feet":[[-4.2,7.41116,-6.25965],[4.2,3,0]],"hip":[0.62007,-0.38535,0],"chest":[0.14058,0,0.04408],"head":[0,-0.09265,0],"wrist":[8.49576,8.8764,6.20318],"elbow":[0,0,-1.95611],"bag":[-0.11058,-1.1171,0.42075]}],[92,14,1,0,{"feet":[[-4.2,7.42338,0.99557],[4.2,3,-3.97216]],"hip":[1.11103,0.2401,0],"chest":[-0.08558,0,0.03306],"head":[0,-0.23402,0],"wrist":[9.37216,9.588,9.71683],"elbow":[0,0,-1.24735],"bag":[0.76596,-0.13535,0.26805]}],[93,7,1,0,{"feet":[[-4.2,4.94678,6.95217],[4.2,3,-7.94432]],"hip":[1.15659,-0.38045,0],"chest":[-0.27852,0,0.00931],"head":[0,-0.05107,0],"wrist":[9.34612,9.8304,13.83038],"elbow":[0,0,-0.39286],"bag":[1.37244,0.4901,-0.26595]}],[98,0,0,0,{"feet":[[-4.2,3,6,0],[4.2,3,-6,0]],"hip":[0,0,0],"chest":[0,0,0],"head":[0,0,0],"look":0,"bag":[0,0,0],"wrist":[9,10,16.575092]}],[99,0,0,0,{"feet":[[-4.196042166375261,6.9392310120488325,4.9703273988620715,0.5473007777858762],[4.820817060153997,3,-5.513594369603931,-0.10773637357989686]],"hip":[1.624932792470143,-0.4676954449906857,0],"chest":[0.5130302149885031,0,0],"head":[0.54723222932107,0,-0.3420201433256687],"look":0.08208483439816049,"bag":[1.1628684873072737,-0.386021034764516,0.3420201433256687],"wrist":[9,10.684040286651337,16.525427]}],[101,0,0,0,{"feet":[[1.0624805326055955,3.0000000000000004,7.246456728486972,0.7563093425308761],[6.451322637317194,6.4641016151377535,0.021062553602086087,-0.4072434921320103]],"hip":[-1.4289419162443233,0.2079326994486437,0],"chest":[1.299038105676658,0,0],"head":[1.3856406460551018,0,-0.8660254037844386],"look":0.20784609690826525,"bag":[2.9444863728670914,-0.11721653840222376,0.8660254037844386],"wrist":[9,11.732050807568877,15.278552]}],[102,0,0,0,{"feet":[[-2.5113878033716883,3.0000000000000004,6.879893262331613,0.26072202406335043],[5.260749665611011,5.571150438746158,-3.7647121745074084,0.06248709667633997]],"hip":[-1.0605995559827903,-0.37467010963349456,0],"chest":[1.477211629518312,0,0],"head":[1.5756924048195329,0,-0.984807753012208],"look":0.2363538607229299,"bag":[3.348346360241507,0.4826542797512831,0.984807753012208],"wrist":[9,11.969615506024416,14.924387]}],[103,0,0,0,{"feet":[[-5.688988560394274,5.571150438746157,3.079602890116477,-0.062487096676340316],[5.604726703050134,3.0000000000000004,-4.7145560325567,-0.2607220240633506]],"hip":[1.0605995559827894,-1.3573605259767263,0],"chest":[1.477211629518312,0,0],"head":[1.5756924048195329,0,-0.984807753012208],"look":0.2363538607229299,"bag":[3.348346360241507,-0.12846817138044256,0.984807753012208],"wrist":[9,11.969615506024416,14.7161195]}],[104,0,0,0,{"feet":[[-4.442486559366568,6.464101615137756,4.6780680383864555,0.40724349213200994],[7.172419121819205,3.0000000000000004,-1.4820269703896112,-0.756309342530876]],"hip":[1.4289419162443244,-1.183943329513706,0],"chest":[1.299038105676658,0,0],"head":[1.385640646055102,0,-0.8660254037844387],"look":0.20784609690826528,"bag":[2.9444863728670914,-0.9771364630899823,0.8660254037844387],"wrist":[9,11.732050807568877,14.667032]}],[106,0,0,0,{"feet":[[-3.530480145481185,3.000000000000001,6.4168302098749,0.10773637357989697],[6.340825303638168,6.9392310120488325,1.4508131453154547,-0.5473007777858764]],"hip":[-1.6249327924701433,0.0821190364124931,0],"chest":[0.5130302149885033,0,0],"head":[0.5472322293210702,0,-0.3420201433256689],"look":0.08208483439816053,"bag":[1.162868487307274,-0.04629242639912928,0.3420201433256689],"wrist":[9,10.684040286651339,15.4575245]}],[107,0,0,0,{"feet":[[-4.200000000000001,3.000000000000001,5.999999999999999,0],[4.200000000000001,3.000000000000001,-5.999999999999999,0]],"hip":[-8.082668874372531e-16,-4.6591687473561056e-17,0],"chest":[1.8369701987210297e-16,0,0],"head":[1.9594348786357652e-16,0,-1.2246467991473532e-16],"look":2.9391523179536474e-17,"bag":[4.1637991171010006e-16,6.001993962621178e-17,1.2246467991473532e-16],"wrist":[9,10,16.074557]}]];
 
 // World units are native pixels. +Y up, +Z forward, yaw around Y.
 // Rasterize articulated meshes at sprite resolution with a common depth buffer.
@@ -2385,7 +2393,13 @@ const rings = Array.from({ length: 13 }, (_, i) => [
   sin((i * PI) / 6),
   cos((i * PI) / 6),
 ]);
-export function raster(k, red = false, orbit = 0, refined = false) {
+export function raster(
+  k,
+  red = false,
+  orbit = 0,
+  refined = false,
+  motion = null,
+) {
   const merchant = refined === "merchant";
   const painted = merchant || refined === "painted";
   const ramps = painted ? paintedMaterials : original;
@@ -2422,9 +2436,15 @@ export function raster(k, red = false, orbit = 0, refined = false) {
     16 + offset,
     0,
   ];
+  if (motion) {
+    hip[0] = motion.hip[0];
+    hip[1] = 16 + stand * 2 + motion.hip[1];
+  }
   const spine = add(hip, [0, 5, 3]),
     chest = add(spine, [0, 4, 4]);
+  if (motion) motion.chest.forEach((d, i) => (chest[i] += d));
   const head = add(chest, [0, breath * 0.6, 9]);
+  if (motion) motion.head.forEach((d, i) => (head[i] += d));
   const { egg, bone, mesh, band, part, view, finish } = studio(
     angle,
     W,
@@ -2460,7 +2480,11 @@ export function raster(k, red = false, orbit = 0, refined = false) {
       ],
       stand,
     );
-    if (merchant && !run && pivot > 0) {
+    const step = motion?.feet[side < 0 ? 0 : 1];
+    if (step) {
+      for (let i = 0; i < 3; i++)
+        ankle[i] = plant[i] * (1 - stand) + step[i] * stand;
+    } else if (merchant && !run && pivot > 0) {
       // Replant one boot at a time. Hold its world heading between steps.
       const start = t < 98 ? 76 : 98;
       const duration = t < 98 ? 10 : 9;
@@ -2498,8 +2522,15 @@ export function raster(k, red = false, orbit = 0, refined = false) {
     band(knee, ankle, 0.25, 2.9, "skin");
     band(knee, ankle, 0.65, 2.5, "skin");
     egg(add(knee, [0, 0, 2]), 2.7, 2.6, 1.5, painted ? "repair" : "iron");
-    egg(add(ankle, [0, -1, 2]), 2.6, 2, 4.6, "hide");
-    bone(add(ankle, [0, -2, 0]), add(ankle, [0, -2, 5]), 1.1, 1.3, "dark");
+    const boot = (step?.[3] ?? 0) * stand;
+    egg(add(ankle, yaw([0, -1, 2], boot)), 2.6, 2, 4.6, "hide", boot);
+    bone(
+      add(ankle, [0, -2, 0]),
+      add(ankle, yaw([0, -2, 5], boot)),
+      1.1,
+      1.3,
+      "dark",
+    );
   }
   part(4);
   bone(hip, chest, 6.4, 7, "cloth");
@@ -2555,6 +2586,11 @@ export function raster(k, red = false, orbit = 0, refined = false) {
       braking * 0.55,
     -10 + braking - stand,
   ];
+  if (motion) {
+    bag[0] = motion.bag[0];
+    bag[1] = 25 + stand * 1.2 + motion.bag[1];
+    bag[2] += motion.bag[2];
+  }
   mesh(
     bag,
     [15, 0, 0],
@@ -2687,10 +2723,14 @@ export function raster(k, red = false, orbit = 0, refined = false) {
             ],
             stand,
           );
+    if (motion && side > 0)
+      motion.wrist.forEach((v, i) => (wrist[i] += stand * (v - wrist[i])));
     const elbow =
       side < 0
         ? add(shoulder, [-7, -7, -1])
         : add(mix(shoulder, wrist, 0.5), [2, 1, -4]);
+    if (motion?.elbow && side > 0)
+      motion.elbow.forEach((v, i) => (elbow[i] += v));
     bone(shoulder, elbow, 3.5, 2.4, painted ? "sleeve" : "green");
     if (painted) {
       egg(elbow, 3.1, 3, 3.1, "sleeve");
@@ -2751,6 +2791,7 @@ export function raster(k, red = false, orbit = 0, refined = false) {
   }
   const look =
     (painted ? -0.12 : -0.52) +
+    (motion?.look ?? 0) +
     0.1 * stand -
     (merchant ? 0.34 : 0.52) * front +
     (merchant ? 0.34 : 0.85) * back +
@@ -3088,12 +3129,12 @@ const hall = chapelSurface(room);
 const scene=document.querySelector('canvas'),ctx=scene.getContext('2d');
 const play=document.querySelector('#play'),slider=document.querySelector('input');
 const sprites=new Map();
-function pose(k,turn=0){
- const key=k+"/"+turn;
+function pose(k,turn=0,motion=null){
+ const key=motion??(k+"/"+turn);
  if(!sprites.has(key)){
   const sprite=document.createElement("canvas");
   sprite.width=W;sprite.height=H;
-  const {rgba,bag}=raster(k,false,turn*Math.PI/32,"merchant");
+  const {rgba,bag}=raster(k,false,turn*Math.PI/32,"merchant",motion);
   sprite.getContext('2d').putImageData(new ImageData(rgba,W,H),0,0);
   sprites.set(key,{sprite,bag});
  }
@@ -3849,10 +3890,14 @@ function show(index, combat = null) {
                   : "Reset";
   document.querySelector("output").textContent =
     phase + " · " + (index / 24).toFixed(2) + "s";
-  const attack = ease((index - 32) / 11) - ease((index - 47) / 18);
-  const recoil = ease((index - 42) / 4) - ease((index - 48) / 15);
+  const strike = strikeTick(index, combat?.afterWin && !combat.wounds);
+  const enemyK = floor((strike * actorFPS) / 24);
+  const attack = ease((strike - 32) / 11) - ease((strike - 47) / 18);
+  const recoil = ease((strike - 42) / 4) - ease((strike - 48) / 15);
   const damage = cast ? steps.filter((h) => index >= h).length : 0;
-  const [frame, dx, dy, turn] = combat ? travel(k, combat) : [0, 0, 0, 0];
+  const [frame, dx, dy, turn, motion] = combat
+    ? travel(k, combat)
+    : [0, 0, 0, 0];
   const entry = combat && !combat.wounds ? 1 - ease(k / 9) : 0;
   const reset = combat && !defeated ? 1 - ease((k - 42) / 9) : 1;
   const x = Math.round(487 + dx - 22 * recoil),
@@ -3869,7 +3914,7 @@ function show(index, combat = null) {
   ctx.imageSmoothingEnabled = false;
   const lighting = combat ? chapelLight(index, combat) : null;
   const { sprite, bag } = combat
-    ? pose(frame, turn)
+    ? pose(frame, turn, motion)
     : pose(
         !inspecting && index >= 45 && index < 57
           ? [52, 51, 50, 49][floor((index - 45) / 3)]
@@ -3901,7 +3946,14 @@ function show(index, combat = null) {
       "Turn · " + Math.round((step * 360) / 64) + "°";
     return;
   }
+  // Clear the pickup arc above the sack, then show restored life on arrival.
+  ctx.save();
+  if (combat && defeated && index >= 117)
+    ctx.globalAlpha = 1 - ease((index - 117) / 15);
+  else if (combat?.afterWin && !combat.wounds)
+    ctx.globalAlpha = ease(index / 15);
   hp(x, y - 117, combat ? combat.health : index < 42 ? 1 : 0.76, "#dcbc74");
+  ctx.restore();
   if (!defeated || index < 142) {
     const ratPose =
       k < 9
@@ -3920,13 +3972,13 @@ function show(index, combat = null) {
     shadow(rx - 4, ry, gallery ? [42, 61, 49, 35, 37][species] : 64, 10, 0.85);
     if (gallery)
       drawCreature(
-        !defeated && k >= 35 ? (cast && k < 38 ? k : k % 8) : k,
+        !defeated && k >= 35 ? (cast && k < 38 ? k : k % 8) : enemyK,
         rx,
         ry,
         combat
           ? Math.round(
               8 * entry -
-                4 * (ease((k - 17) / 5) - ease((k - 27) / 6)) +
+                4 * (ease((enemyK - 17) / 5) - ease((k - 27) / 6)) +
                 5 * (1 - reset) * (1 - ease((k - 52) / 9)),
             )
           : null,
@@ -3950,7 +4002,7 @@ function show(index, combat = null) {
     ctx.restore();
   }
   burst(
-    index - 42,
+    strike - 42,
     x + (riggedTrial ? 32 : 47),
     y - (gallery ? [23, 24, 36, 22, 44][species] : 28),
     false,
@@ -4030,11 +4082,17 @@ function show(index, combat = null) {
     burst(index - h, 760 + i * 8, 394 + (i - 1) * 9, !fire),
   );
   if (!defeated) return;
-  if (index >= 135 && index < 176) {
-    const u = ease((index - 148) / 28);
+  const appear = combat ? 120 : 135;
+  const collect = combat ? 153 : 176;
+  if (index >= appear && index < collect) {
+    const u = combat ? ease((index - 128) / 25) : ease((index - 148) / 28);
+    const originY = combat ? 370 : 405;
     const cx = 810 + (sx - 810) * u,
       cy =
-        405 + (sy - 405) * u - 90 * sin(PI * u) - 9 * sin((index - 135) * 0.4);
+        originY +
+        (sy - originY) * u -
+        90 * sin(PI * u) -
+        9 * sin((index - appear) * 0.4);
     glow(cx, cy, 31, "#ffb438aa");
     if (combat) charm(combat.drop, cx, cy);
     else {
@@ -4043,7 +4101,7 @@ function show(index, combat = null) {
       dot(cx - 2, cy - 5, "#fff095", 2, 4);
     }
   }
-  burst(index - 176, sx, sy, false);
+  burst(index - collect, sx, sy, false);
   if (!combat && index > 181) {
     ctx.save();
     ctx.globalAlpha = ease((index - 181) / 11);
@@ -4735,21 +4793,12 @@ function arrive(t) {
 }
 // Carry the loaded turn across the room boundary, then plant before contact.
 function travel(k, c) {
-  const returning = !c.wounds && c.afterWin;
-  if (returning && k < 17)
-    return [
-      k < 6 ? 86 + k : 92 + k,
-      Math.max(0, 6 - k) * 12,
-      Math.max(0, 6 - k) * 1.3,
-      0,
-    ];
-  if (c.won && k >= 42) {
-    if (k < 47) return [k + 7, 0, 0, 0];
-    if (k <= 52) return [k + 7, (k - 47) * 12, (k - 47) * 1.3, 0];
-    return [k + 22, 72, 8, 0];
-  }
+  if (c.won && k >= 39) return routeFrames[k - 39];
+  if (c.afterWin && !c.wounds && k < 13) return routeFrames[64 + k - 39];
+  // Keep all four flinch poses even when the enemy retreats faster.
+  const reaction = k - (c.afterWin && !c.wounds ? 19 : 15);
   return [
-    k >= 15 && k < 19 ? [52, 51, 50, 49][k - 15] : k % 16,
+    reaction >= 0 && reaction < 4 ? [52, 51, 50, 49][reaction] : k % 16,
     0,
     0,
     Math.round(
@@ -5443,13 +5492,14 @@ function visualTick() {
 }
 function paint() {
   const t = visualTick(),
-    p = plan(game);
+    p = plan(game),
+    struck = strikeTick(t, afterWin && !game.wounds) >= 42;
   species = p.id;
   const hpNow = max(
     0,
     life(game) -
       game.injury -
-      (t >= 42 ? p.hit : 0) +
+      (struck ? p.hit : 0) +
       (t >= 103 && !p.lost ? p.heal : 0),
   );
   const dealt = p.lost
@@ -5483,7 +5533,7 @@ function paint() {
   $("#enemyLife").style.width = (100 * left) / p.hp + "%";
   $("#attack").textContent = !left
     ? "Defeated"
-    : t >= 42
+    : struck
       ? "Hit · −" + p.hit + " HP"
       : roster[species][2] + " · " + p.hit + " dmg";
   $("#attack").classList.toggle("lethal", p.lost);
@@ -5536,7 +5586,7 @@ function paint() {
         castTime({ stats: game.pending ?? game.stats });
   $("#wait").textContent = game.paused
     ? "Paused"
-    : t >= 42 && p.lost
+    : struck && p.lost
       ? "Retreat"
       : t >= 81 && t < 118
         ? "Casting"
@@ -5546,7 +5596,7 @@ function paint() {
     ? "Paused · Away progress is off"
     : Date.now() < until
       ? notice
-      : t >= 42 && p.lost
+      : struck && p.lost
         ? "Retreat · Check " + relics[p.weak][0] + " upgrades ›"
         : left === 0
           ? "Victory · Collecting " +
