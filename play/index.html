@@ -2104,6 +2104,8 @@ export function raster(k, red = false, orbit = 0, refined = false) {
     ground,
     painted,
     ramps,
+    undefined,
+    merchant,
   );
   part(1);
   // Pelvis and paired legs. Solve the knee along the forward pole.
@@ -2481,6 +2483,100 @@ const sphere = Array.from({ length: 9 }, (_, i) => {
 });
 
 // Shared orthographic triangle rasterizer. Joints and textures stay in model space.
+// A limited ink-and-paint palette. Group values by material instead of specular brightness.
+const paintCache = new WeakMap();
+function surfaceColors(ramps) {
+  if (paintCache.has(ramps)) return paintCache.get(ramps);
+  const swatches = new Map();
+  for (const [material, ramp] of Object.entries(ramps)) {
+    if (ramp.length < 5) continue;
+    const fabric = [
+      "linen",
+      "repair",
+      "sleeve",
+      "fur",
+      "umber",
+      "shell",
+      "cloth",
+      "hide",
+    ].includes(material);
+    const colors = {
+      bone: [0x624438, 0xbe9568, 0xeace93],
+      ironBlade: [0x513d39, 0x98765b, 0xd8bb90],
+      ooze: [0x1c3231, 0x416356, 0x83a17b],
+      bile: [0x45472c, 0x888340, 0xc4b863],
+      linen: [0x483134, 0x936338, 0xc79960],
+      repair: [0x39232a, 0x743d30, 0xa45739],
+      green: [0x303729, 0x69783d, 0xa4ab5e],
+      nose: [0x2e3524, 0x748044, 0xb3af60],
+      fur: [0x45272b, 0x88442b, 0xc07640],
+      umber: [0x34222a, 0x694035, 0xa76a43],
+      shell: [0x281d29, 0x633b41, 0xac674a],
+      skin: [0x40262b, 0x774332, 0xb1794c],
+    }[material] ?? [ramp[1], ramp[3], ramp[5]];
+    for (let q = 0; q < ramp.length; q++)
+      swatches.set(ramp[q], { colors, q, fabric, material });
+  }
+  paintCache.set(ramps, swatches);
+  return swatches;
+}
+function paintClusters(W, H, pixels, groups, depth, rgba, ramps) {
+  const swatches = surfaceColors(ramps);
+  const ink = 0x1e151e;
+  for (let i = W; i < W * (H - 1); i++) {
+    let col = pixels[i];
+    const near = [i - W, i - 1, i + 1, i + W];
+    if (!col) {
+      if (!near.some((j) => pixels[j])) continue;
+      col = ink;
+    } else {
+      const m = swatches.get(col);
+      if (m) {
+        const { colors, q, fabric, material } = m;
+        const border = near.some(
+          (j) => depth[j] > depth[i] + 2.75 && groups[i] !== groups[j],
+        );
+        const top =
+          !pixels[i - W] || !pixels[i - 1] || depth[i] > depth[i - W] + 3;
+        const under = !pixels[i + W] || depth[i] + 3 < depth[i - W];
+        const v = fabric
+          ? near.reduce(
+              (n, j) =>
+                n +
+                (swatches.get(pixels[j])?.colors === colors
+                  ? swatches.get(pixels[j]).q
+                  : q),
+              q * 2,
+            ) / 6
+          : q;
+        const key =
+          material === "fur" && v >= 3.58
+            ? 2
+            : top && v >= 2.8
+              ? 2
+              : under || v < 1.7
+                ? 0
+                : v >= (fabric ? 3.97 : 3.65)
+                  ? 2
+                  : 1;
+        let tone = colors[key];
+        if (material === "umber" && key === 1) {
+          if (q >= 4 || v >= 3.24) tone = 0x915438;
+          else if (v < 2.45) tone = 0x512d28;
+        }
+        if (material === "linen" && key === 1 && q === 2) tone = 0x745036;
+        if (material === "linen" && key === 1 && q >= 4) tone = 0xad7c49;
+        if (material === "fur" && key === 1 && (v < 2.6 || q === 1))
+          tone = 0x63312a;
+        if (material === "fur" && key === 2 && q < 4) tone = 0xa85831;
+        col = border ? ink : tone;
+      }
+    }
+    rgba.set([col >> 16, (col >> 8) & 255, col & 255, 255], i * 4);
+  }
+  return rgba;
+}
+
 export function studio(
   angle,
   W,
@@ -2489,6 +2585,7 @@ export function studio(
   painted = true,
   ramps = paintedMaterials,
   surface,
+  clustered = false,
 ) {
   const pixels = new Uint32Array(W * H),
     depth = new Float32Array(W * H).fill(-999);
@@ -2513,7 +2610,16 @@ export function studio(
     } else if (abs(seam - 0.12) < 0.095 && sin(a * 20) > 0.85) {
       return ramps.sleeve[3];
     }
-    level += 0.35 * thread + 0.42 * crease;
+    level += clustered
+      ? 0.07 * thread + 0.32 * crease
+      : 0.35 * thread + 0.42 * crease;
+    // Break the rear dome with a tucked panel and a diagonal compression fold.
+    if (clustered && z < -0.3 && ramp === ramps.linen) {
+      const fold = y + 0.32 * x + 0.12 * abs(x + 0.3);
+      if (fold < -0.15 || (fold > 0.16 && fold < 0.32 && x < 0.46))
+        level -= 1.65;
+      else if (fold >= -0.15 && fold < -0.04) level += 0.65;
+    }
     if (crease < -0.84) level -= 0.42;
     return ramp[min(5, max(0, floor(level)))];
   }
@@ -2540,7 +2646,17 @@ export function studio(
         depth[i] = z;
         groups[i] = group;
         const light = w * a[3] + u * b[3] + v * c[3];
-        const level = painted ? light * 3.65 + 1.93 : light * 4.3 + 1.7;
+        const level = painted
+          ? clustered
+            ? light < -0.08
+              ? 1.1
+              : light < 0.56
+                ? 3.12
+                : light < 0.86
+                  ? 3.74
+                  : 4.24
+            : light * 3.65 + 1.93
+          : light * 4.3 + 1.7;
         if (a.length > 4) {
           const local = (j) => w * a[j] + u * b[j] + v * c[j];
           pixels[i] = (surface?.get(ramp) ?? burlap)(
@@ -2607,6 +2723,8 @@ export function studio(
   function finish() {
     // Ink breaks at depth discontinuities. Thin gold and eyes retain highlights.
     const rgba = new Uint8ClampedArray(W * H * 4);
+    if (clustered)
+      return paintClusters(W, H, pixels, groups, depth, rgba, ramps);
     for (let i = W; i < W * (H - 1); i++) {
       const adj = [i - 1, i + 1, i - W, i + W];
       let color = pixels[i];
@@ -2818,7 +2936,7 @@ export function creature(id, k = 0, orbit = 0, prowl = false) {
     band,
     part,
     finish,
-  } = studio(angle, width, height, ground, true, materials, textures);
+  } = studio(angle, width, height, ground, true, materials, textures, true);
   const chain = (mat, ...nodes) => {
     for (let i = 1; i < nodes.length; i++)
       B(nodes[i - 1][0], nodes[i][0], nodes[i - 1][1], nodes[i][1], mat);
