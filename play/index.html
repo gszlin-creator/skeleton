@@ -2619,6 +2619,62 @@ main:not(.open) #news.combatCue {
     font-size: 15px;
   }
 }
+
+#weak.guarded {
+  color: #ffc585;
+}
+.opener {
+  font: 17px/1.2 Label;
+  margin: 12px 0;
+  border-block: 1px solid #735436;
+  padding: 9px 0 4px;
+}
+.opener > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chapel .opener button {
+  font: 18px Label;
+  color: var(--cream);
+  padding: 6px 2px;
+  border: 1px solid #704f37;
+  background: #1a1519;
+}
+.chapel .opener button[aria-pressed="true"] {
+  background: #173630;
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.opener button span {
+  display: block;
+  font: 16px Label;
+  color: var(--gold);
+}
+.opener summary {
+  cursor: pointer;
+  color: var(--gold);
+  padding: 9px 0;
+}
+.opener table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font: 16px Label;
+}
+.opener th {
+  color: var(--gold);
+}
+.opener td {
+  border-top: 1px solid #62442f;
+  padding: 5px 0;
+}
+.opener p {
+  font: 17px/1.25 Label;
+  color: var(--cream);
+  margin: 6px 0;
+}
 .binding {
   background:
     repeating-linear-gradient(110deg, #351b190a 0 2px, #190b1130 3px 5px),
@@ -4711,8 +4767,8 @@ export const foes = [
   { id: 0, hp: 24, hit: 14, weak: 0, drop: 1 },
   { id: 2, hp: 55, hit: 25, weak: 1, drop: 6 },
   { id: 3, hp: 68, hit: 32, weak: 1, drop: 5 },
-  { id: 1, hp: 78, hit: 36, weak: 0, drop: 8 },
-  { id: 4, hp: 138, hit: 38, weak: 1, drop: 4 },
+  { id: 1, fireGuard: true, hp: 78, hit: 36, weak: 0, drop: 8 },
+  { id: 4, fireGuard: true, hp: 138, hit: 38, weak: 1, drop: 4 },
 ];
 export const relics = [
   ["Lich Skull", "Bone Rush", ["Physical", "Bones"]],
@@ -4778,6 +4834,8 @@ export function fresh(now) {
     casts: [0, 0, 0],
     ranks: [0, 0, 0],
     rotation: [0],
+    openFirst: false,
+    guardLosses: 0,
     turn: 0,
     summary: "Cutpurse carries an Ember Jar · Defeat him to steal it",
   };
@@ -4862,7 +4920,15 @@ export function combatCue(s, p, impact, struck) {
   const bonus = (r) => "+" + Math.round((r.factor - 1) * 100) + "%";
   const result = impact.final ? p.damage + " dmg" : "";
   const extra = p.heal ? " · +" + p.heal + " HP" : "";
-  if (pair) {
+  if (p.prevented) {
+    cue.icons = [p.skill];
+    cue.title = "Fire guard · −" + guardReduction + "%";
+    cue.line = !impact.final
+      ? "Use Skull or Bell before Jar"
+      : (p.burn ? p.damage - p.burn + " + " + p.burn + " burn = " : "") +
+        result +
+        (p.burn ? "" : " · " + p.prevented + " blocked");
+  } else if (pair) {
     cue.icons = [pair.from, pair.to];
     cue.title = pair.name + " · " + bonus(pair);
     cue.line = !impact.final
@@ -4876,6 +4942,9 @@ export function combatCue(s, p, impact, struck) {
           : setup
             ? " · Next " + setup.name
             : "");
+    if (p.shatter && impact.final)
+      cue.line =
+        p.damage - p.shatter + " + " + p.shatter + " shatter = " + result;
   } else if (p.burn) {
     cue.icons = [p.skill];
     cue.title = shortName(p.skill) + " + Burn";
@@ -4905,6 +4974,11 @@ export const power = (s, i) =>
   mastery(s, i).bonus +
   resonance(s, i).bonus;
 export const cost = (s, i) => 10 + 10 * s.ranks[i];
+export const hasGuard = (s, wave = s.wave) =>
+  s.depth >= 3 &&
+  !!foes[wave].fireGuard &&
+  (wave !== s.wave || s.guardLosses < 2);
+export const guardReduction = 60;
 export function plan(s) {
   if (s.lock) return s.lock;
   const foe = foes[s.wave],
@@ -4927,14 +5001,24 @@ export function plan(s) {
     (Math.imul(count, 2654435761) >>> 0) / 4294967296 < 0.05 * s.stats[4];
   const base = power(s, skill);
   const multiplier = bell ? 0.25 : (combo?.factor ?? 1);
-  const damage =
-    burn +
+  const blocked =
+    hasGuard(s) && s.wounds > 0 && tagged(skill, "Ignite") && !combo;
+  const direct = (factor) =>
     Math.round(
       base *
         (skill === foe.weak ? 1.5 : 1) *
         multiplier *
+        factor *
         (crit ? 1.5 + 0.15 * s.stats[5] : 1),
     );
+  const dealt = direct(blocked ? 1 - guardReduction / 100 : 1);
+  const prevented = blocked ? direct(1) - dealt : 0;
+  // Bone Ash throws splinters from a raised guard. Flat damage cannot crit.
+  const shatter =
+    hasGuard(s) && s.wounds && combo?.needs === "fragments"
+      ? Math.round(hp * 0.1)
+      : 0;
+  const damage = burn + dealt + shatter;
   const alchemy = 1 + s.stats[6] * 0.25;
   const heal = tagged(skill, "Healing")
     ? Math.min(s.injury + hit, Math.round(base * 0.22 * alchemy))
@@ -4948,6 +5032,8 @@ export function plan(s) {
     hp,
     hit,
     damage,
+    prevented,
+    shatter,
     lost,
     crit,
     name,
@@ -5161,6 +5247,7 @@ function resolveRound(s) {
   }
   s.effects = result.lost || result.won ? {} : result.effects;
   if (result.lost) {
+    if (hasGuard(s)) s.guardLosses++;
     s.injury = s.wounds = 0;
     s.turn = 0;
     s.summary = "Retreated · Recovered · +3 gold · Retry";
@@ -5168,14 +5255,14 @@ function resolveRound(s) {
     return;
   }
   s.casts[result.skill]++;
-  if (!result.restart && s.rotation[s.turn] === result.skill)
-    s.turn = (s.turn + 1) % s.rotation.length;
+  s.turn = nextSlot(s, result);
   if (!result.won) {
     s.injury += result.hit - result.heal;
     s.wounds += result.damage;
     s.summary = result.name + " · " + result.damage + " damage";
     return;
   }
+  s.guardLosses = 0;
   const { drop, bonus, coins, marked } = prize;
   if (marked) s.markedDepth = s.depth;
   s.bag[drop]++;
@@ -5237,6 +5324,8 @@ export function restore(json, now) {
     s.markedDepth = 0;
     if (s.lock?.won) s.lock.legacyDrop = true;
   }
+  if (s && s.openFirst === undefined) s.openFirst = false;
+  if (s && s.guardLosses === undefined) s.guardLosses = 0;
   const validStats = (a) =>
     Array.isArray(a) &&
     a.length === 8 &&
@@ -5257,6 +5346,9 @@ export function restore(json, now) {
     (s.pending !== undefined && !validStats(s.pending)) ||
     !validEffects(s.effects) ||
     typeof s.paused !== "boolean" ||
+    typeof s.openFirst !== "boolean" ||
+    !number(s.guardLosses) ||
+    s.guardLosses > 2 ||
     typeof s.summary !== "string" ||
     ![
       s.clock,
@@ -5340,6 +5432,8 @@ export function forecast(s, rotation, rank = -1, trace = null) {
       trace.push({
         name: p.lost ? "Retreat" : p.name,
         hit: p.hit,
+        shatter: p.lost ? 0 : p.shatter || 0,
+        prevented: p.lost ? 0 : p.prevented || 0,
         damage: p.lost ? 0 : p.damage,
         heal: p.lost ? 0 : p.heal,
         enemy: Math.max(0, p.hp - copy.wounds - (p.lost ? 0 : p.damage)),
@@ -5353,11 +5447,59 @@ export function forecast(s, rotation, rank = -1, trace = null) {
   return Infinity;
 }
 
+function nextSlot(s, p) {
+  if (p.lost || p.restart || (p.won && s.openFirst)) return 0;
+  return (s.turn + Number(s.rotation[s.turn] === p.skill)) % s.rotation.length;
+}
 export function following(s, p = plan(s)) {
-  if (p.lost || p.restart) return s.rotation[0];
-  return s.rotation[
-    (s.turn + Number(s.rotation[s.turn] === p.skill)) % s.rotation.length
-  ];
+  return s.rotation[nextSlot(s, p)];
+}
+
+// A controlled comparison from slot one. Advance casts for mastery and crit
+// timing, never look ahead at future loot or include future XP in the trial.
+export function chapelTrial(s, rotation, openFirst) {
+  const copy = {
+    ...s,
+    openFirst,
+    guardLosses: 0,
+    book: null,
+    stats: s.pending ?? s.stats,
+    pending: undefined,
+    effects: {},
+    injury: 0,
+    wounds: 0,
+    casts: [...s.casts],
+    lock: null,
+    wave: 0,
+  };
+  if (!configure(copy, rotation)) return null;
+  const rows = [];
+  for (copy.wave = 0; copy.wave < foes.length; copy.wave++) {
+    const first = copy.turn;
+    for (let turn = 1; turn <= 12; turn++) {
+      const p = plan(copy);
+      if (p.lost) return { rows, failed: copy.wave };
+      if (p.won) {
+        rows.push({
+          first,
+          turns: turn,
+          hp: life(copy) - copy.injury - p.hit + p.heal,
+        });
+        copy.turn = nextSlot(copy, p);
+        copy.casts[p.skill]++;
+        copy.injury = copy.wounds = 0;
+        copy.effects = {};
+        break;
+      }
+      resolveRound(copy);
+      if (turn === 12) return { rows, failed: copy.wave, limit: true };
+    }
+  }
+  return {
+    rows,
+    turns: rows.reduce((sum, r) => sum + r.turns, 0),
+    lowest: Math.min(...rows.map((r) => r.hp)),
+  };
 }
 
 // Price a fresh attempt with one relic at today's mastery. The player may
@@ -5401,6 +5543,34 @@ export function retryHint(s) {
     }
   }
   return choice;
+}
+
+// Show only affordable, winning counters to the same fresh foe. Keep the
+// current locked fight separate from this estimate.
+export function guardOptions(s) {
+  if (!hasGuard(s)) return [];
+  const base = {
+    ...s,
+    turn: 0,
+    lock: null,
+    stats: s.pending ?? s.stats,
+    pending: undefined,
+    effects: {},
+    wounds: 0,
+    injury: 0,
+  };
+  const options = [];
+  for (const order of [
+    [0, 1],
+    [2, 1],
+  ]) {
+    if (!order.every((i) => s.bag[i])) continue;
+    const trace = [];
+    const turns = forecast(base, order, -1, trace);
+    if (turns && Number.isFinite(turns))
+      options.push({ order, turns, hp: trace.at(-1).hp });
+  }
+  return options;
 }
 
 // Hand-placed clusters on a 20px grid. The pickup, HUD and ledger share a sheet.
@@ -5637,7 +5807,7 @@ export function impactAt(t, p, steps) {
   const kill = final && p.won;
   const remaining = p.hp - p.wounds;
   const over = kill && p.damage - remaining >= Math.ceil(p.hp / 2);
-  const weak = p.skill === p.weak;
+  const weak = !p.prevented && p.skill === p.weak;
   const hold = p.crit && final ? 3 : 0;
   const elapsed = Math.max(0, age - hold);
   const seed = (p.hit + p.wounds + p.damage) % 3;
@@ -5705,7 +5875,11 @@ function combatText(x, y, age, value, color, label = "", large = false) {
 
 function impactFX(p, f, x, y) {
   if (f.age < 0 || f.age >= 23) return;
-  const tag = [p.crit && "CRIT", f.weak && "WEAKNESS", f.over && "OVERKILL"]
+  const tag = [
+    p.crit && "CRIT",
+    p.prevented ? "GUARD" : f.weak && "WEAKNESS",
+    f.over && "OVERKILL",
+  ]
     .filter(Boolean)
     .join(" · ");
   const tint = p.crit ? "#ffca58" : f.weak ? "#9bf1d2" : "#fff1d3";
@@ -6251,6 +6425,16 @@ function marginTip(i, page) {
   const weak = foes[i].weak;
   const hint = i === game.wave && retryHint(game);
   if (hint) {
+    const options = guardOptions(game);
+    if (options.length) {
+      const counters = options
+        .map(({ order, turns, hp }) => {
+          const saved = order.join() === game.rotation.join();
+          return `<button class="nudge" data-counter="${order[0]}" ${saved ? "disabled" : ""}>${saved ? "Saved" : "Preview"} · ${order.map(shortName).join(" → ")} · ${turns} turns · ${hp} HP left</button>`;
+        })
+        .join("");
+      return `<div class="retry">Fresh attempt · Bypass Fire guard with your current gear${counters}</div>`;
+    }
     const stats = hint.points
       ? `<button class="nudge" data-nav="stats">Assign ${hint.points} to ${attributes[hint.stat][0]} ›</button>`
       : "";
@@ -6328,6 +6512,7 @@ function fieldBook() {
     <div class="scribble">${count || page.retreats ? `<s>${theory}</s> ${remark}` : theory}</div>
     <div class="tally"><div>Kills<b>${count}</b></div><div>Biggest hit<b>${page.best || "—"}</b></div><div>Fastest win<b>${page.fastest ? page.fastest / 1000 + "s" : "—"}</b></div></div>
     ${i === game.wave && game.book.retry ? marginTip(i, page) : ""}
+    ${hasGuard(game, i) ? `<div class="advice">${guardRule}</div>` : ""}
     <div class="pockets"><b>Loot · ${page.finds.length}/3</b><span>${page.retreats} retreats</span></div>
     <ul>${finds}</ul>
     ${trailLine(i)}
@@ -6458,7 +6643,8 @@ const newJar = () =>
 
 const newBell = () =>
   game.bag[2] && !game.casts[2] && !game.rotation.includes(2);
-let draft = [];
+let draft = [],
+  opening = false;
 function statRow([label, description, gain], i, values, a) {
   const benefit = statBenefit(game, i);
   const effect = benefit
@@ -6498,20 +6684,59 @@ let target = 0,
   discard = null;
 const pageName = (i) =>
   i === -1 ? "Bag" : i === -2 ? "Stats" : i === -3 ? "Rotation" : lootNames[i];
-const dirty = () => selected === -3 && draft.join() !== game.rotation.join();
+const orderChanged = () => draft.join() !== game.rotation.join();
+const dirty = () =>
+  selected === -3 && (orderChanged() || opening !== game.openFirst);
 function activeSequence() {
   return `<div class="equipped"><small>${game.paused ? "Paused" : game.lock?.restart ? "Next turn" : "Auto-cast"} · saved rotation</small><div>${game.rotation.map((id, j) => `<span class="${game.turn === j ? "current" : ""}">${symbol(id)}${shortName(id)}</span>`).join(" › ")} ↻</div></div>`;
 }
+const guardRule =
+  "After the first hit, Fire guard blocks 60% of plain Firebrand. Cast Skull or Bell before Jar to bypass it. Burn still deals full damage. Bone Ash adds shatter damage equal to 10% of enemy max HP. Two retreats break this enemy’s guard until you win.";
+function openerPicker(valid) {
+  if (!game.bag[2]) return "";
+  const preview = valid ? chapelTrial(game, draft, opening) : null;
+  const options = [false, true]
+    .map((mode) => {
+      const label = mode ? "Start at slot 1" : "Keep cycling";
+      const trial = !valid
+        ? null
+        : mode === opening
+          ? preview
+          : chapelTrial(game, draft, mode);
+      const score = !trial
+        ? "Fill the gaps"
+        : trial.turns
+          ? trial.turns + " turns · " + trial.lowest + " HP"
+          : (trial.limit ? "12+ turns" : "Retreat") +
+            " · foe " +
+            (trial.failed + 1);
+      return `<button data-opening="${Number(mode)}" aria-pressed="${mode === opening}">${label}<span>${score}</span></button>`;
+    })
+    .join("");
+  return `<div class="opener"><small>New enemy · 5 fights · lowest HP left</small><div>${options}</div>
+    ${
+      !valid
+        ? ""
+        : `<details class="testRoute"><summary>Compare fights · ${opening ? "Slot 1" : "Cycling"}</summary>
+    <p>Five fresh enemies on this floor, starting at slot 1. Scores show total turns and the lowest HP left after a win. Includes pending stats and mastery gains. Excludes loot and XP.</p>
+    <table><thead><tr><th>Enemy</th><th>Opener</th><th>Turns</th><th>HP left</th></tr></thead>
+    <tbody>${preview.rows.map((r, j) => `<tr><td>${roster[foes[j].id][0]}</td><td>${r.first + 1} · ${shortName(draft[r.first])}</td><td>${r.turns}</td><td>${r.hp}</td></tr>`).join("")}</tbody></table>
+    ${preview.failed === undefined ? "" : `<p>${roster[foes[preview.failed].id][0]} · ${preview.limit ? "Unresolved after 12 turns" : "Retreat"}</p>`}
+    <p>From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p></details>`
+    }
+  </div>`;
+}
+
 function breakdown() {
   const trace = [];
   forecast(game, draft, -1, trace);
   const foe = roster[foes[game.wave].id][0];
   return `<details class="analysis"><summary>Why this result?</summary>
- <p>${foe} attacks first. ${relics[foes[game.wave].weak][1]} deals 50% more damage here. ${game.lock ? "The first cast is already locked." : ""}</p>
+ <p>${foe} attacks first. ${relics[foes[game.wave].weak][1]} deals 50% more damage here. ${hasGuard(game) ? guardRule : ""} ${game.lock ? "The first cast is already locked." : ""}</p>
  ${dirty() ? `<p>Saved rotation · ${prediction(game.rotation)}</p>` : ""}
  <small>${dirty() ? "Proposed" : "Saved"} rotation · HP after each turn</small>
  <table><thead><tr><th>Action</th><th>You</th><th>${foe}</th></tr></thead><tbody>
- ${trace.map((r, j) => `<tr><td>${j + 1}. ${r.name}<span>−${r.hit} HP${r.heal ? " · +" + r.heal + " healed" : ""} · ${r.damage} damage dealt</span></td><td>${r.hp}</td><td>${r.enemy}</td></tr>`).join("")}
+ ${trace.map((r, j) => `<tr><td>${j + 1}. ${r.name}<span>−${r.hit} HP${r.heal ? " · +" + r.heal + " healed" : ""} · ${r.damage} damage dealt${r.prevented ? " · " + r.prevented + " blocked" : r.shatter ? " · includes " + r.shatter + " shatter" : ""}</span></td><td>${r.hp}</td><td>${r.enemy}</td></tr>`).join("")}
  </tbody></table></details>`;
 }
 function editor() {
@@ -6524,9 +6749,11 @@ function editor() {
       ? "Fill slot " + (gap + 1) + " before saving."
       : !dirty()
         ? "Choose a slot, then tap a relic to fill or replace it."
-        : game.lock
-          ? "Current cast finishes first. Slot 1 starts next turn."
-          : "Saving starts at slot 1 this turn.";
+        : !orderChanged()
+          ? "The new setting takes effect on your next enemy."
+          : game.lock
+            ? "Current cast finishes first. Slot 1 starts next turn."
+            : "Saving starts at slot 1 this turn.";
   return `${activeSequence()}
  <div class="row"><small>1 · Choose a slot</small><span class="tag">${dirty() ? "Unsaved" : "Saved"}</span></div>
  <div class="sequence slots">${[0, 1, 2, 3, 4]
@@ -6545,6 +6772,7 @@ function editor() {
    .join("")}</div>
  <div class="row"><small>2 · Relic for slot ${target + 1}</small><button data-nav="remove" ${draft[target] == null ? "disabled" : ""}>Remove</button></div>
  <div class="sequence choices">${relics.map(([name, skill], j) => `<button data-pick="${j}" aria-pressed="${draft[target] === j}" ${!game.bag[j] ? "disabled" : ""}>${symbol(j)}${name}<span>${game.bag[j] ? skill : j === 1 ? "Beat Cutpurse" : "Beat Watchman"}</span></button>`).join("")}</div>
+ ${openerPicker(valid)}
  <div class="result" aria-live="polite">${valid ? `<b>${dirty() ? "If saved" : "Current forecast"} · ${prediction(draft)}</b>` : ""}${hint}</div>
  <button class="brass upgrade" data-nav="apply" ${valid && dirty() ? "" : "disabled"}>Save rotation</button>
  <p class="hint">Casts run automatically from left to right and repeat. New loot never equips itself.</p>
@@ -6570,7 +6798,7 @@ function interactionMenu(id) {
             : `<small>Find ${lootNames[other]} · Beat ${other === 2 ? "the Watchman" : "Cutpurse"}</small>`;
       return `<section>${direction ? `<small>${direction} ${lootNames[other]}</small>` : ""}
       <b>${shortName(r.from)} → ${shortName(r.to)} · ${r.name}</b>
-      <p>${r.needs === "haunted" ? "Haunted gives" : "Fragments give"} ${shortName(r.to)} +${bonus}% damage.${r.burns ? ` Burn adds ${burnDamage(game, r.to)} damage once on the following cast. Alchemy increases it.` : ""}</p>${jump}</section>`;
+      <p>${r.needs === "haunted" ? "Haunted gives" : "Fragments give"} ${shortName(r.to)} +${bonus}% damage.${r.needs === "fragments" ? " Against Fire guard, add 10% of the enemy’s max HP as shatter damage." : ""}${r.burns ? ` Burn adds ${burnDamage(game, r.to)} damage once on the following cast. Alchemy increases it.` : ""}</p>${jump}</section>`;
     })
     .join("");
   return `<details class="recipes"><summary>${id == null ? "How relics work together" : shortName(id) + " interactions · " + pairs.length}</summary>
@@ -6699,7 +6927,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -6798,9 +7026,11 @@ function renderPage() {
             (i === 0
               ? "Leaves Fragments for the next cast. Follow with Jar for +40% damage. "
               : "Only a Jar cast after Bell causes Burn. ")) +
-        (i === weakness
-          ? "Strong here · " + Math.round(power(game, i) * 1.5) + " damage."
-          : "") +
+        (hasGuard(game) && tagged(i, "Ignite")
+          ? guardRule
+          : i === weakness
+            ? "Strong here · " + Math.round(power(game, i) * 1.5) + " damage."
+            : "") +
         "</p>" +
         interactionMenu(i) +
         masteryPanel(i) +
@@ -6825,6 +7055,7 @@ function openBag(i = -1, index = 0, section = "Relics") {
   selected = i;
   if (i === -3) {
     draft = [...game.rotation];
+    opening = game.openFirst;
     target = index;
     discard = null;
   }
@@ -6930,10 +7161,13 @@ panel.onclick = (e) => {
     ledger();
     return;
   }
-  if (b.dataset.solo !== undefined) {
-    const skill = Number(b.dataset.solo);
+  if (b.dataset.solo !== undefined || b.dataset.counter !== undefined) {
+    const order =
+      b.dataset.counter !== undefined
+        ? [Number(b.dataset.counter), 1]
+        : [Number(b.dataset.solo)];
     openBag(-3);
-    draft = [skill];
+    draft = order;
     ledger();
     panel.querySelector(".result").scrollIntoView({ block: "center" });
     return;
@@ -6943,12 +7177,27 @@ panel.onclick = (e) => {
     return openBag(-3, Math.max(0, game.rotation.indexOf(selected)));
   if (nav === "keep") return back();
   if (nav === "discard") return leave(discard);
-  if (nav === "apply" && dirty() && configure(game, draft)) {
+  if (b.dataset.opening !== undefined) {
+    opening = b.dataset.opening === "1";
+    ledger();
+    panel
+      .querySelector('[data-opening="' + b.dataset.opening + '"]')
+      .focus({ preventScroll: true });
+    return;
+  }
+  if (nav === "apply" && dirty()) {
+    const changed = orderChanged();
+    if (changed && !configure(game, draft)) return;
+    game.openFirst = opening;
     save();
     announce(
-      game.lock
-        ? "Rotation saved · Slot 1 next turn"
-        : "Rotation saved · Starting at slot 1",
+      !changed
+        ? opening
+          ? "New enemies start at slot 1"
+          : "New enemies keep cycling"
+        : game.lock
+          ? "Rotation saved · Slot 1 next turn"
+          : "Rotation saved · Starting at slot 1",
     );
     paint();
     return leave();
@@ -7010,6 +7259,20 @@ $("#conditions").onclick = () => {
   <p data-effect="burn"><b>Burn · Bell → Jar</b>${burn ? `This burn adds ${burn} damage once.` : `At current power, Burn adds ${burnDamage(game, 1)} damage once.`} It triggers on your next cast. It uses 55% of Jar power, increased by 25% per Alchemy point.</p>
   <p data-effect="fragments"><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. This combo does not burn.</p>
   <small>Effects last one turn on the same enemy. Defeat or retreat clears them.</small>`;
+  if (game.guardLosses === 2)
+    statusTip
+      .querySelector("form")
+      .insertAdjacentHTML(
+        "afterend",
+        "<p>Two retreats broke Fire guard for this fight.</p>",
+      );
+  if (hasGuard(game))
+    statusTip
+      .querySelector("form")
+      .insertAdjacentHTML(
+        "afterend",
+        `<p><b>Fire guard · ${$("#foe").textContent}</b>${guardRule}</p>`,
+      );
   if (status) {
     const active = statusTip.querySelector('[data-effect="' + status + '"]');
     active.querySelector("b").prepend("Active · ");
@@ -7192,7 +7455,16 @@ function paint() {
       ? "Hit · −" + p.hit + " HP"
       : roster[species][2] + " · " + p.hit + " dmg";
   $("#attack").classList.toggle("lethal", p.lost);
-  $("#weak").textContent = "Weak to " + relics[p.weak][1];
+  const shield = hasGuard(game) && left > 0 && left < p.hp;
+  $("#weak").textContent =
+    game.guardLosses === 2
+      ? "Fire guard broken"
+      : shield
+        ? p.skill === 1 && game.wounds && !p.prevented
+          ? "Guard bypassed"
+          : "Fire guard · −60%"
+        : "Weak to " + relics[p.weak][1];
+  $("#weak").classList.toggle("guarded", shield);
   const effects = cue.effects;
   $("#conditions").dataset.status = cue.status;
   const spent = !!game.effects.haunted && struck && !impact.final && !p.lost;
@@ -7206,7 +7478,9 @@ function paint() {
       ? "Fragments ?"
       : effects.burn
         ? "Burn · " + effects.burn + " ×1 ?"
-        : "Effects ?";
+        : hasGuard(game)
+          ? "Guard ?"
+          : "Effects ?";
   $("#profile").textContent = points(game)
     ? "Stats +" + points(game)
     : "Stats ›";
