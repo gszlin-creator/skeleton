@@ -2619,6 +2619,221 @@ main:not(.open) #news.combatCue {
     font-size: 15px;
   }
 }
+.binding {
+  background:
+    repeating-linear-gradient(110deg, #351b190a 0 2px, #190b1130 3px 5px),
+    linear-gradient(105deg, #452626, #794335 60%, #492523);
+  padding: 9px 8px 12px 12px;
+  box-shadow:
+    inset 0 0 0 2px #351a1b,
+    inset 0 0 0 3px #955e40;
+  border: 1px solid #a46e43;
+  border-radius: 9px 5px 6px 9px;
+}
+.spine,
+.pockets,
+.leaves {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.spine {
+  font: 20px Title;
+  color: #f4cf89;
+  margin: 2px 3px 8px;
+}
+.spine span {
+  font: 15px Label;
+}
+.leaves {
+  gap: 4px;
+}
+.chapel .leaves button {
+  flex: 1;
+  background: #321e1b;
+  color: #f2c784;
+  min-height: 40px;
+  font: 17px Title;
+  border-radius: 4px 4px 0 0;
+  border-top: 2px solid #aa6d4b;
+}
+.chapel .leaves button[aria-pressed="true"] {
+  background: #e9cc95;
+  color: #442119;
+  border-color: #fae2b6;
+}
+.paper {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 90% 83%, #a75c2422 0 12%, transparent 13%),
+    repeating-linear-gradient(6deg, transparent 0 3px, #b974280a 3px 4px),
+    linear-gradient(97deg, #b17e4d, #edd19f 8%, #efd8aa 55%, #dbb579);
+  color: #40231b;
+  padding: 10px 13px 13px 18px;
+  font: 17px/1.15 Label;
+  box-shadow:
+    inset 0 0 14px #7e482c42,
+    0 2px #855532,
+    0 4px #d1aa71;
+  border-radius: 0 0 12px 1px;
+}
+.paper:before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 7%;
+  width: 13px;
+  height: 85%;
+  background: repeating-linear-gradient(
+    175deg,
+    transparent 0 23px,
+    #45221d 24px,
+    #c29455 25px 26px,
+    #28171a 27px 28px,
+    transparent 29px 34px
+  );
+}
+.study {
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.study svg {
+  width: 100%;
+  max-height: 116px;
+}
+.chapel .paper h3 {
+  font: clamp(21px, 5.6vw, 28px)/1.08 Title;
+  margin: 3px 0;
+  color: #411d17;
+}
+.chapel .paper small,
+.paper .study span {
+  font: 16px Label;
+  color: #713122;
+  letter-spacing: 0;
+}
+.scribble {
+  font:
+    italic bold 17px/1.15 Georgia,
+    serif;
+  transform: rotate(-1deg);
+  margin: 5px 0 10px;
+}
+.scribble s {
+  color: #805334;
+  text-decoration-color: #8c3222;
+}
+.tally {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  border-block: 1px solid #996a43;
+  padding: 6px 0;
+}
+.tally b {
+  display: block;
+  font: 20px Title;
+}
+.pockets {
+  margin: 10px 0 3px;
+  font: 17px Label;
+}
+.paper ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.paper li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px dotted #996943;
+  min-height: 29px;
+}
+.paper li span {
+  flex: 1;
+}
+.paper li i {
+  width: 25px;
+  filter: drop-shadow(1px 1px 0 #895f3a);
+}
+.paper .missing {
+  color: #704124;
+}
+.advice {
+  color: #793322;
+  margin: 8px 0;
+}
+.chapel .paper button {
+  display: block;
+  width: 100%;
+  font: 17px/1.12 Label;
+  padding: 7px 4px;
+  min-height: 40px;
+}
+.chapel .paper .toHunt {
+  background: #422920;
+  color: #f9dc9d;
+}
+.chapel .paper .nudge {
+  border: 1px solid #935638;
+  color: #762515;
+}
+.chapel .rules {
+  font: 16px Label;
+  margin: 14px 0;
+  color: var(--cream);
+}
+.chapel .rules summary {
+  cursor: pointer;
+  color: var(--gold);
+  padding: 6px 0;
+}
+@media (max-width: 370px) {
+  .spine {
+    font-size: 17px;
+  }
+  .spine span,
+  .paper .study span,
+  .chapel .paper small {
+    font-size: 14px;
+  }
+  .chapel .paper h3 {
+    font-size: 19px;
+  }
+  .tally {
+    font-size: 15px;
+  }
+}
+.chapel .binding .leaves button {
+  font: 17px Label;
+  padding: 0;
+}
+.retry {
+  padding-top: 8px;
+  color: #742e1c;
+}
+.retry .nudge {
+  margin: 5px 0;
+}
+.chapter {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 9px;
+  color: #653520;
+}
+.chapel .hunt button.readNote {
+  display: block;
+  width: 100%;
+  font: 16px Label;
+  color: var(--gold);
+  background: #241b20;
+  border: 0;
+  min-height: 38px;
+  margin-top: 4px;
+}
 </style>
 
 <script type="module">
@@ -4513,7 +4728,7 @@ export const lootNames = [
   "Grave Penny",
 ];
 export function fresh(now) {
-  return {
+  const s = {
     version: 2,
     lootSeed: now >>> 0,
     mark: -1,
@@ -4536,6 +4751,8 @@ export function fresh(now) {
     turn: 0,
     summary: "Cutpurse carries an Ember Jar · Defeat him to steal it",
   };
+  s.book = notebook(s);
+  return s;
 }
 export const level = (s) => 1 + Math.floor(s.xp / 50);
 export const attributes = [
@@ -4810,8 +5027,76 @@ export function haul(s) {
     discovery: !s.bag[drop],
   };
 }
+// Every completed floor visits each foe once, in order. The initial tour
+// also tells us the source of fixed prizes in pre-notebook saves.
+export const kills = (s, wave) => s.depth - 1 + Number(wave < s.wave);
+export function notebook(s) {
+  return {
+    retry: false,
+    attempt: s.wounds ? null : 0,
+    pages: foes.map((foe, wave) => ({
+      best: 0,
+      skill: null,
+      fastest: 0,
+      retreats: 0,
+      finds: kills(s, wave)
+        ? [foe.drop, ...(foe.drop === 4 ? [2] : [])].filter((id) => s.bag[id])
+        : [],
+    })),
+  };
+}
+export function validNotebook(book) {
+  const count = (n) => Number.isSafeInteger(n) && n >= 0;
+  return (
+    book &&
+    typeof book.retry === "boolean" &&
+    (book.attempt === null || count(book.attempt)) &&
+    Array.isArray(book.pages) &&
+    book.pages.length === foes.length &&
+    book.pages.every(
+      (p, i) =>
+        p &&
+        count(p.best) &&
+        count(p.fastest) &&
+        count(p.retreats) &&
+        (p.best === 0
+          ? p.skill === null
+          : count(p.skill) && p.skill < relics.length) &&
+        Array.isArray(p.finds) &&
+        new Set(p.finds).size === p.finds.length &&
+        p.finds.every((id) =>
+          [hunts[i].base, hunts[i].relic, hunts[i].curio].includes(id),
+        ),
+    )
+  );
+}
+function logTurn(s, result, prize) {
+  const book = s.book,
+    page = book.pages[s.wave];
+  if (result.lost) {
+    page.retreats++;
+    book.retry = true;
+    book.attempt = 0;
+    return;
+  }
+  if (result.damage > page.best) {
+    page.best = result.damage;
+    page.skill = result.skill;
+  }
+  if (book.attempt !== null) book.attempt += duration(s);
+  if (!prize) return;
+  book.retry = false;
+  if (book.attempt && (!page.fastest || page.fastest > book.attempt))
+    page.fastest = book.attempt;
+  book.attempt = 0;
+  for (const id of [prize.drop, prize.bonus])
+    if (id != null && !page.finds.includes(id)) page.finds.push(id);
+}
+
 function resolveRound(s) {
   const result = plan(s);
+  const prize = result.won ? haul(s) : null;
+  if (s.book) logTurn(s, result, prize);
   if (s.pending) {
     s.stats = s.pending;
     delete s.pending;
@@ -4833,7 +5118,7 @@ function resolveRound(s) {
     s.summary = result.name + " · " + result.damage + " damage";
     return;
   }
-  const { drop, bonus, coins, marked } = haul(s);
+  const { drop, bonus, coins, marked } = prize;
   if (marked) s.markedDepth = s.depth;
   s.bag[drop]++;
   if (bonus != null) s.bag[bonus]++;
@@ -4964,6 +5249,7 @@ export function restore(json, now) {
     )
       throw Error("Invalid round");
   }
+  if (!validNotebook(s.book)) s.book = notebook(s);
   s.clock = Math.min(now, s.clock);
   return s;
 }
@@ -4973,6 +5259,7 @@ export function restore(json, now) {
 export function forecast(s, rotation, rank = -1, trace = null) {
   const copy = {
     ...s,
+    book: null, // Simulations must never write to the Merchant’s notebook.
     casts: [...s.casts],
     bag: [...s.bag],
     ranks: [...s.ranks],
@@ -5020,11 +5307,32 @@ export function retryPrice(s, i) {
   };
   let gold = 0;
   for (let n = 0; n <= 12; n++) {
-    if (forecast(copy, [i])) return gold;
+    const turns = forecast(copy, [i]);
+    if (turns && Number.isFinite(turns)) return gold;
     gold += cost(copy, i);
     copy.ranks[i]++;
   }
   return null;
+}
+
+// Compare simple alternatives a player can follow. Never refund points,
+// spend gold or recalculate the current locked cast in the real save.
+export function retryHint(s) {
+  const weak = foes[s.wave].weak;
+  if (!s.book.retry || !s.bag[weak]) return null;
+  let choice = { gold: retryPrice(s, weak), points: 0 };
+  if (choice.gold === 0) return choice;
+  for (let n = 1; n <= Math.min(6, points(s)); n++) {
+    for (const stat of [1, 2, tagged(weak, "Physical") ? 0 : 3]) {
+      const stats = [...(s.pending ?? s.stats)];
+      stats[stat] += n;
+      const gold = retryPrice({ ...s, pending: stats }, weak);
+      if (gold !== null && (choice.gold === null || gold < choice.gold))
+        choice = { gold, points: n, stat };
+      if (gold === 0) return choice;
+    }
+  }
+  return choice;
 }
 
 // Hand-placed clusters on a 20px grid. The pickup, HUD and ledger share a sheet.
@@ -5805,6 +6113,135 @@ function recordView() {
  <small>Mastery · Every four casts adds 2 power</small>
  ${relics.map(([name], i) => (game.bag[i] ? `<div>${symbol(i)}<span>${name}</span>${game.casts[i]} ${game.casts[i] === 1 ? "cast" : "casts"}</div>` : "")).join("")}</div>`;
 }
+// Pen studies in the order of the journey. The second path is a dark ink wash.
+const fieldStudies = [
+  [
+    "Mindless vermin.",
+    "Picked my pocket. I respect the ambition.",
+    "M13 66 Q25 60 33 48 L45 42 Q33 18 55 30 L64 39 Q105 14 121 54 Q140 61 143 38 Q144 24 128 31 Q149 17 147 43 Q145 68 118 58 L110 72 L116 76 L92 76 L96 68 L70 65 L62 74 L69 78 L46 76 L53 67 L33 71 Z M69 40 Q73 23 60 29 L56 33 M82 61 Q81 46 98 43 Q112 44 107 59 L97 67 M28 72 L30 77 L35 71 M16 62 L8 49 M20 63 L5 59 M19 68 L7 76 M23 67 L14 83 M30 57 L21 43 M44 37 Q53 33 56 45 M48 53 L62 50 M54 56 L70 54",
+    "M13 66 L23 62 L20 70 Z M33 55 L43 50 L39 56 Z M47 37 Q58 33 54 46Z M78 38 Q110 23 117 55 L102 41 L85 46 L67 57Z M53 67 L93 63 L86 69 L64 69 L57 75 L48 75Z",
+  ],
+  [
+    "Eight legs. Eight boots.",
+    "Eight legs. One fang worth keeping.",
+    "M55 57 Q48 34 65 30 Q88 13 100 34 Q112 44 94 55 L87 65 L79 59 L73 70 L68 62 L61 68 Z M64 34 L42 13 L29 24 L17 52 L35 29 L43 25 L58 47 M56 43 L28 34 L10 59 L7 79 L17 60 L30 43 L56 55 M60 48 L36 52 L29 68 L33 86 L37 65 L44 58 L60 59 M65 54 L49 67 L50 85 L57 69 L70 62 M94 34 L114 12 L129 24 L139 47 L122 27 L115 23 L101 46 M101 39 L132 34 L149 63 L151 76 L129 43 L99 52 M95 44 L122 54 L130 82 L117 60 L91 54 M90 54 L110 68 L111 87 L103 71 L83 60 M64 34 Q84 27 94 52 M76 23 L83 33",
+    "M55 46 Q74 35 91 47 L96 56 L85 61 L75 54 L66 63 L54 57Z M92 30 L104 36 L98 52 L84 29Z M9 74 L15 55 L30 38Z M120 37 L148 64 L132 36Z",
+  ],
+  [
+    "A perfectly good drink.",
+    "Dissolved my spoon. Price by the barrel.",
+    "M14 78 Q35 74 39 59 C46 32 92 56 99 33 Q75 29 44 42 L33 51 L29 34 Q60 9 99 17 Q132 17 120 53 L126 51 L123 63 Q155 73 134 78 Q78 87 14 78 Z M35 34 Q80 14 106 25 M51 39 L48 48 L46 39 M66 35 L64 41 L61 36 M47 63 Q67 48 88 53 M95 71 L106 53 L113 65 L104 72 Z M35 80 Q38 72 62 69 M117 75 L130 71 M23 44 q-8 10 0 10 q6 0 0 -10 M77 63 q-7 9 0 10 q8 0 0 -10",
+    "M30 36 L42 31 L33 48Z M94 18 Q127 15 117 55 L110 45 L91 52 L101 31 L69 27Z M34 77 Q49 65 81 79Z M91 78 L118 69 L132 76Z",
+  ],
+  [
+    "Too fat to run.",
+    "Runs downhill. I was downhill.",
+    "M11 64 L28 43 L44 38 Q50 15 76 19 L91 15 L87 20 Q121 14 128 53 L122 70 L110 70 L102 78 L84 78 L88 66 L63 69 L59 78 L37 78 L42 71 L22 72 Z M126 50 C158 71 146 83 113 82 L77 84 Q151 89 148 72 Q148 60 127 45 M43 39 Q28 17 51 25 L59 35 L74 28 L73 40 L61 49 M55 48 L67 59 L55 58 L64 68 M16 58 L7 51 M21 61 L4 61 M24 64 L8 72 M22 72 L26 79 L31 72 M35 71 L36 77 L42 70 M68 27 L85 36 L82 42 L92 43 L79 61 M85 57 Q95 33 111 47 L114 57 L104 67 L109 73",
+    "M12 64 L20 60 L19 70Z M25 48 L43 47 L33 54Z M39 31 L51 32 L48 41Z M57 28 Q111 6 125 44 L99 35 L90 39 L70 28Z M43 64 L63 71 L44 76Z M80 62 L108 56 L98 65 L100 74 L87 75Z",
+  ],
+  [
+    "No pulse. Off duty.",
+    "Still collecting tithes. Admirable contract.",
+    "M47 30 L49 15 Q56 3 79 10 L86 22 L81 40 L72 43 L70 52 L51 50 L51 43 L45 39 Z M42 26 L89 21 M58 42 L58 49 M64 41 L64 51 M41 83 L48 59 L62 54 L77 54 L91 61 L88 82 M50 58 L62 72 L75 55 M63 73 L62 85 M42 76 L24 38 L17 29 L23 21 L27 29 L47 76 M22 29 L8 36 L15 53 L27 44 M28 27 L36 19 L45 35 L34 40 M32 65 L44 59 L49 68 L35 75Z M80 66 Q94 37 119 43 Q144 52 131 74 Q114 96 85 79Z M87 66 Q106 31 129 57 Q139 73 114 80 Q93 84 87 66Z M91 49 L138 17 L146 19 L139 27 L112 44 M58 12 L54 22 M70 11 L69 21",
+    "M49 30 L58 29 L55 36 L50 35Z M64 29 L76 27 L73 35 L64 36Z M58 39 L61 35 L63 39Z M78 13 L85 20 L79 40 L72 39Z M12 37 L20 45 L15 50Z M93 67 L109 49 L123 65 L109 77Z M54 63 L62 72 L59 84 L48 82Z M97 44 L139 18 L119 39Z",
+  ],
+];
+function penStudy(i) {
+  const [, , line, ink] = fieldStudies[i];
+  return `<svg viewBox="0 0 160 94" role="img" aria-label="Ink sketch of ${roster[foes[i].id][0]}">
+    <defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="3" height="4" patternTransform="rotate(32)"><path stroke="#4b2d23" stroke-width="1.7" d="M0 0V4"/></pattern></defs>
+    <path fill="#703920" opacity=".18" d="M13 81Q53 74 146 82L77 87Z"/>
+    <g stroke="#432819" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${line}" fill="none" opacity=".45" transform="translate(-1 1.5)"/>
+      <path d="${line}" fill="none" stroke-width="1.7"/>
+      <path d="${ink}" fill="#542d1c" opacity=".6"/>
+      <path d="${ink}" fill="url(#hatch)"/>
+      <path d="M20 81L105 83M46 85L136 82M66 87L95 86" opacity=".65"/>
+    </g>
+    ${i === 1 ? '<path stroke="#eace8a" stroke-width="3" stroke-dasharray="3 3" d="M60 51L81 48"/>' : ""}
+  </svg>`;
+}
+let leaf = 0;
+function marginTip(i, page) {
+  const weak = foes[i].weak;
+  const hint = i === game.wave && retryHint(game);
+  if (hint) {
+    const stats = hint.points
+      ? `<button class="nudge" data-nav="stats">Assign ${hint.points} to ${attributes[hint.stat][0]} ›</button>`
+      : "";
+    const cost =
+      hint.gold === null
+        ? "Review upgrades and stats"
+        : hint.gold === 0
+          ? "No upgrades needed"
+          : `${hint.gold} gold in upgrades${hint.gold > game.gold ? " · short " + (hint.gold - game.gold) : ""}`;
+    return `<div class="retry">Fresh attempt · Try ${shortName(weak)} alone${stats}<button class="nudge" data-id="${weak}">${cost} · ${shortName(weak)} ›</button></div>`;
+  }
+  if (!page.finds.includes(hunts[i].curio) && game.depth > 1)
+    return !page.finds.includes(hunts[i].relic)
+      ? game.mark === i
+        ? "Marked for the missing relic. Unmark later for a curiosity."
+        : "Mark for the missing relic or leave unmarked to roll for a relic or curiosity."
+      : game.mark === i
+        ? "Marked. No chance of a curiosity while marked."
+        : "Leave unmarked for a " + hunts[i].rare + "% chance of a curiosity.";
+  if (!page.finds.includes(hunts[i].base) && game.depth > 1)
+    return "Defeat again for the usual drop.";
+  return game.depth === 1
+    ? "Bonus drops begin after the first clear."
+    : page.finds.length === 3
+      ? "Every pocket accounted for."
+      : "Mark this hunt to guarantee its relic.";
+}
+function fieldBook() {
+  const i = leaf,
+    foe = foes[i],
+    [name, type, move] = roster[foe.id];
+  const [theory, remark] = fieldStudies[i];
+  const page = game.book.pages[i],
+    count = kills(game, i);
+  const table = hunts[i];
+  const seen = game.depth > 1 ? foes.length : game.wave + 1;
+  // Separate the achievable field survey from the optional rare collection.
+  const survey = game.book.pages.filter(
+    (p, j) =>
+      p.finds.includes(hunts[j].base) && p.finds.includes(hunts[j].relic),
+  ).length;
+  const rare = game.book.pages.filter((p, j) =>
+    p.finds.includes(hunts[j].curio),
+  ).length;
+  const tabs = foes
+    .map(
+      (f, j) =>
+        `<button data-leaf="${j}" aria-label="${j < seen ? roster[f.id][0] : "Undiscovered"}" ${j >= seen ? "disabled" : ""} aria-pressed="${j === i}">${j >= seen ? "?" : ["Rat", "Web", "Ooze", "Brute", "Boss"][j]}${game.book.pages[j].finds.length === 3 ? " ✓" : ""}</button>`,
+    )
+    .join("");
+  const finds = [table.base, table.relic, table.curio]
+    .map((id, j) =>
+      page.finds.includes(id)
+        ? `<li>${symbol(id)}<span>${lootNames[id]}</span> ✓</li>`
+        : `<li class="missing">?　${["Usual drop", "Relic", "Curiosity"][j]}</li>`,
+    )
+    .join("");
+  return `<div class="binding"><div class="spine">Field notebook <span>${seen}/5 seen · ${game.book.pages.reduce((sum, p) => sum + p.finds.length, 0)}/15 finds</span></div>
+  <div class="leaves">${tabs}</div>
+  <section class="paper">
+    <div class="study">${penStudy(i)}<div><small>${type} · ${move}</small>
+    <h3>${name}</h3><span>Weak to ${shortName(foe.weak)} +50%</span></div></div>
+    <div class="scribble">${count || page.retreats ? `<s>${theory}</s> ${remark}` : theory}</div>
+    <div class="tally"><div>Kills<b>${count}</b></div><div>Biggest hit<b>${page.best || "—"}</b></div><div>Fastest win<b>${page.fastest ? page.fastest / 1000 + "s" : "—"}</b></div></div>
+    ${i === game.wave && game.book.retry ? marginTip(i, page) : ""}
+    <div class="pockets"><b>Loot · ${page.finds.length}/3</b><span>${page.retreats} retreats</span></div>
+    <ul>${finds}</ul>
+    ${i === game.wave && game.book.retry ? "" : `<div class="advice">${marginTip(i, page)}</div>`}
+    <button class="toHunt" data-nav="hunts" data-target="${i}">See ${name} in Hunts ›</button>
+    <div class="chapter">${survey === foes.length ? "Survey complete" : "Survey · " + survey + "/5"}<span>Rare finds · ${rare}/5</span></div>
+  </section></div>
+  <details class="rules"><summary>How records work</summary>
+  ${page.best ? "Best cast · " + relics[page.skill][0] + ". " : ""}
+  Record the usual drop and relic from each creature to finish the survey. Curiosities are optional. Biggest hit counts one full cast including Burn and overkill. Fastest win counts the winning attempt in full rounds including collection. Time away counts too. Earlier saves retain kills and confirmed first drops. Other records start here. Loot is tracked separately for each creature.</details>
+  ${recordView()}`;
+}
 cycle = false;
 document.title = "Underdeep · The Tithe Chapel";
 const $ = (q) => document.querySelector(q),
@@ -6129,7 +6566,8 @@ function huntList() {
     return `<section class="hunt ${active ? "chosen" : ""}">
       <div class="row"><h3>${name}${!spent && j === game.wave ? " · Now" : ""}</h3>
       ${fixed ? "" : `<button data-hunt="${j}" aria-pressed="${active}" ${canMark(game, j) ? "" : "disabled"}>${action}</button>`}</div>
-      ${item(base, "Always")}${extras}</section>`;
+      ${item(base, "Always")}${extras}
+      ${kills(game, j) || game.wave === j ? `<button class="readNote" data-read="${j}">Notebook · ${game.book.pages[j].finds.length}/3 finds${active && !game.book.pages[j].finds.includes(h.curio) ? " · Curiosity blocked" : ""} ›</button>` : ""}</section>`;
   });
   return `<div class="hunts"><h3>${spent ? "Next floor · " : ""}Ossuary ${game.depth + Number(spent)} · Hunts</h3><p>${status}</p>
     ${first ? "" : "<p>Each enemy drops its usual item. Mark it for a guaranteed relic copy, or roll for a copy or collectible.</p>"}
@@ -6161,13 +6599,13 @@ function inventory() {
     Relics: `<div class="items">${tiles}</div><p class="note">Tap a relic to inspect or upgrade it. New finds stay in the bag until you equip them.</p>`,
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
-    Record: tab === "Record" ? recordView() : "",
+    Record: tab === "Record" ? fieldBook() : "",
     Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
       (name) =>
-        `<button data-tab="${name}" class="${tab === name ? "on" : ""}" aria-pressed="${tab === name}">${name}</button>`,
+        `<button data-tab="${name}" class="${tab === name ? "on" : ""}" aria-pressed="${tab === name}">${name === "Record" ? "Notebook" : name}</button>`,
     )
     .join("");
   return `<div class="tabs">${tabs}</div>${content[tab]}`;
@@ -6218,8 +6656,9 @@ function renderPage() {
     html +=
       '<p class="hint" role="status">Rotation saved. Slot 1 starts next turn.</p>';
   const weakness = foes[game.wave].weak;
-  if (home) html += dossier();
-  else if (i < relics.length)
+  if (home) {
+    if (tab !== "Record") html += dossier();
+  } else if (i < relics.length)
     html += `<p class="hint">${
       game.rotation.includes(i)
         ? "Equipped in slot " +
@@ -6346,16 +6785,45 @@ panel.onclick = (e) => {
   if (!b) return;
   const { nav, id, slot: position, pick } = b.dataset;
   update();
+  if (b.dataset.read !== undefined) {
+    const j = Number(b.dataset.read);
+    if (trail.at(-1)?.tab === "Record") {
+      leaf = j;
+      back();
+    } else {
+      openBag(-1);
+      leaf = j;
+      tab = "Record";
+      ledger();
+    }
+    panel.scrollTop = 0;
+    return;
+  }
+  if (b.dataset.leaf !== undefined) {
+    leaf = Number(b.dataset.leaf);
+    ledger();
+    panel.scrollTop = 0;
+    return;
+  }
   if (b.dataset.tab) {
+    if (b.dataset.tab === "Record") {
+      leaf = game.wave;
+      panel.scrollTop = 0;
+    }
     tab = b.dataset.tab;
     ledger();
     return;
   }
   if (nav === "hunts") {
-    openBag(-1);
+    if (tab === "Record" && trail.at(-1)?.tab === "Hunts") back();
+    else openBag(-1);
     tab = "Hunts";
     ledger();
-    panel.querySelector(".hunts").scrollIntoView({ block: "start" });
+    const targetRow =
+      b.dataset.target === undefined
+        ? panel.querySelector(".hunts")
+        : panel.querySelectorAll(".hunt")[Number(b.dataset.target)];
+    targetRow.scrollIntoView({ block: "start" });
     return;
   }
   if (b.dataset.hunt !== undefined) {
@@ -6459,6 +6927,12 @@ $("#skill").onclick = () => openBag(-3);
 $(".vitals").insertAdjacentHTML("beforeend", '<button id="profile"></button>');
 $("#profile").onclick = () => openBag(-2);
 $("#news").onclick = () => {
+  if ($("#news").dataset.retry) {
+    leaf = game.wave;
+    openBag(-1, 0, "Record");
+    panel.querySelector(".retry")?.scrollIntoView({ block: "center" });
+    return;
+  }
   if ($("#news").dataset.cue) return $("#conditions").click();
   const id = $("#news").dataset.find;
   if (id !== undefined) {
@@ -6730,6 +7204,15 @@ function paint() {
     }
   }
 
+  const retry =
+    !game.paused &&
+    !showingLoot &&
+    game.book.retry &&
+    ((p.lost && struck) || (!game.wounds && t < 81 && Date.now() >= until));
+  if (retry) {
+    news.dataset.retry = "yes";
+    news.textContent = "Retreat · Read the Merchant’s notes ›";
+  } else delete news.dataset.retry;
   $("#warning").textContent = volatile ? "Saving unavailable" : "";
   const pause = $("#pause");
   if (game.paused !== (pause.getAttribute("aria-label") === "Play")) {
