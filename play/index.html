@@ -2834,6 +2834,36 @@ main:not(.open) #news.combatCue {
   min-height: 38px;
   margin-top: 4px;
 }
+.lead {
+  margin: 9px 0;
+  font: 16px Label;
+  color: var(--mint);
+}
+.lead.held {
+  color: var(--gold);
+}
+.paper .lead {
+  color: #5d3020;
+}
+.lead > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lead .track {
+  margin-top: 4px;
+  height: 5px;
+  background: #a988644f;
+}
+.lead .track b {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+.lead.held .track b {
+  opacity: 0.65;
+}
 </style>
 
 <script type="module">
@@ -4987,6 +5017,22 @@ export function markHunt(s, wave) {
   s.mark = s.mark === wave ? -1 : wave;
   return true;
 }
+// A lead belongs to the source, even when several creatures share a prize.
+// Expand only into the base-only interval. A copy roll always stays a copy.
+export const leadStart = 5,
+  leadCap = 15;
+export function discovery(s, wave) {
+  const table = hunts[wave],
+    page = s.book.pages[wave];
+  const found = page.finds.includes(table.curio);
+  const misses = found ? 0 : page.misses;
+  const bonus = Math.min(
+    leadCap,
+    100 - table.chance - table.rare,
+    Math.max(0, misses - leadStart + 1),
+  );
+  return { found, misses, bonus, chance: table.rare + bonus };
+}
 // A fixed draw per enemy and floor. Rendering, forecasts and retries never advance it.
 function lootRoll(s) {
   let x =
@@ -5001,6 +5047,7 @@ export function haul(s) {
   const table = hunts[s.wave];
   const first = s.depth === 1 || s.lock?.legacyDrop;
   const marked = !first && s.mark === s.wave && s.markedDepth !== s.depth;
+  const lead = discovery(s, s.wave);
   let drop = foes[s.wave].drop,
     bonus = null;
   if (drop === 4 && !s.bag[2]) {
@@ -5011,7 +5058,7 @@ export function haul(s) {
     const extra =
       marked || roll < table.chance
         ? table.relic
-        : roll < table.chance + table.rare
+        : roll < table.chance + lead.chance
           ? table.curio
           : null;
     drop = extra ?? table.base;
@@ -5022,6 +5069,12 @@ export function haul(s) {
     drop,
     bonus,
     marked,
+    searching:
+      !first &&
+      !marked &&
+      !lead.found &&
+      (foes[s.wave].drop !== 4 || !!s.bag[2]),
+    newSource: drop === table.curio && !lead.found,
     duplicate,
     coins: 10 + s.wave * 3,
     discovery: !s.bag[drop],
@@ -5039,6 +5092,7 @@ export function notebook(s) {
       skill: null,
       fastest: 0,
       retreats: 0,
+      misses: 0,
       finds: kills(s, wave)
         ? [foe.drop, ...(foe.drop === 4 ? [2] : [])].filter((id) => s.bag[id])
         : [],
@@ -5059,6 +5113,7 @@ export function validNotebook(book) {
         count(p.best) &&
         count(p.fastest) &&
         count(p.retreats) &&
+        count(p.misses) &&
         (p.best === 0
           ? p.skill === null
           : count(p.skill) && p.skill < relics.length) &&
@@ -5086,6 +5141,9 @@ function logTurn(s, result, prize) {
   if (book.attempt !== null) book.attempt += duration(s);
   if (!prize) return;
   book.retry = false;
+  if (prize.searching) {
+    page.misses = prize.drop === hunts[s.wave].curio ? 0 : page.misses + 1;
+  }
   if (book.attempt && (!page.fastest || page.fastest > book.attempt))
     page.fastest = book.attempt;
   book.attempt = 0;
@@ -5249,6 +5307,15 @@ export function restore(json, now) {
     )
       throw Error("Invalid round");
   }
+  // Previous notebooks tracked finds but could not distinguish marked wins.
+  if (Array.isArray(s.book?.pages))
+    for (const page of s.book.pages)
+      if (
+        page &&
+        typeof page === "object" &&
+        !Number.isSafeInteger(page.misses)
+      )
+        page.misses = 0;
   if (!validNotebook(s.book)) s.book = notebook(s);
   s.clock = Math.min(now, s.clock);
   return s;
@@ -5295,7 +5362,7 @@ export function following(s, p = plan(s)) {
 
 // Price a fresh attempt with one relic at today's mastery. The player may
 // reach the threshold sooner by earning mastery during the current fight.
-export function retryPrice(s, i) {
+function retryQuote(s, i) {
   const copy = {
     ...s,
     effects: {},
@@ -5308,27 +5375,28 @@ export function retryPrice(s, i) {
   let gold = 0;
   for (let n = 0; n <= 12; n++) {
     const turns = forecast(copy, [i]);
-    if (turns && Number.isFinite(turns)) return gold;
+    if (turns && Number.isFinite(turns)) return { gold, turns };
     gold += cost(copy, i);
     copy.ranks[i]++;
   }
-  return null;
+  return { gold: null, turns: null };
 }
+export const retryPrice = (s, i) => retryQuote(s, i).gold;
 
 // Compare simple alternatives a player can follow. Never refund points,
 // spend gold or recalculate the current locked cast in the real save.
 export function retryHint(s) {
   const weak = foes[s.wave].weak;
   if (!s.book.retry || !s.bag[weak]) return null;
-  let choice = { gold: retryPrice(s, weak), points: 0 };
+  let choice = { ...retryQuote(s, weak), points: 0 };
   if (choice.gold === 0) return choice;
   for (let n = 1; n <= Math.min(6, points(s)); n++) {
     for (const stat of [1, 2, tagged(weak, "Physical") ? 0 : 3]) {
       const stats = [...(s.pending ?? s.stats)];
       stats[stat] += n;
-      const gold = retryPrice({ ...s, pending: stats }, weak);
+      const { gold, turns } = retryQuote({ ...s, pending: stats }, weak);
       if (gold !== null && (choice.gold === null || gold < choice.gold))
-        choice = { gold, points: n, stat };
+        choice = { gold, turns, points: n, stat };
       if (gold === 0) return choice;
     }
   }
@@ -6162,6 +6230,23 @@ function penStudy(i) {
   </svg>`;
 }
 let leaf = 0;
+function trailLine(i) {
+  const { found, misses, bonus, chance } = discovery(game, i);
+  if (game.depth === 1 || found) return "";
+  const active = game.mark === i;
+  const note =
+    bonus === leadCap
+      ? "Max bonus"
+      : bonus
+        ? hunts[i].rare + "% → " + chance + "%"
+        : leadStart -
+          misses +
+          (leadStart - misses === 1 ? " miss" : " misses") +
+          " to boost";
+  const step = Math.min(misses, leadStart + leadCap - 1);
+  return `<div class="lead ${active ? "held" : ""}"><div>${active ? "Paused · " + chance + "% unmarked" : "First find · " + chance + "%"}<span>${note}</span></div>
+    <div class="track" aria-hidden="true"><b style="width:${(step * 100) / (leadStart + leadCap - 1)}%"></b></div></div>`;
+}
 function marginTip(i, page) {
   const weak = foes[i].weak;
   const hint = i === game.wave && retryHint(game);
@@ -6172,10 +6257,22 @@ function marginTip(i, page) {
     const cost =
       hint.gold === null
         ? "Review upgrades and stats"
-        : hint.gold === 0
-          ? "No upgrades needed"
-          : `${hint.gold} gold in upgrades${hint.gold > game.gold ? " · short " + (hint.gold - game.gold) : ""}`;
-    return `<div class="retry">Fresh attempt · Try ${shortName(weak)} alone${stats}<button class="nudge" data-id="${weak}">${cost} · ${shortName(weak)} ›</button></div>`;
+        : `${hint.gold} gold in upgrades${hint.gold > game.gold ? " · short " + (hint.gold - game.gold) : ""}`;
+    const solo = game.rotation.length === 1 && game.rotation[0] === weak;
+    const plan = hint.turns
+      ? "Fresh attempt · " +
+        hint.turns +
+        (hint.turns === 1 ? " turn" : " turns") +
+        " with " +
+        shortName(weak) +
+        " alone"
+      : "Try " + shortName(weak) + " alone";
+    const preview = solo
+      ? "Solo rotation saved"
+      : hint.points || hint.gold !== 0
+        ? "Make these changes to preview the rotation."
+        : `<button class="nudge" data-solo="${weak}">Preview ${shortName(weak)} alone ›</button>`;
+    return `<div class="retry">${plan}${stats}${hint.gold === 0 ? "" : `<button class="nudge" data-id="${weak}">${cost} · ${shortName(weak)} ›</button>`}<div>${preview}</div></div>`;
   }
   if (!page.finds.includes(hunts[i].curio) && game.depth > 1)
     return !page.finds.includes(hunts[i].relic)
@@ -6184,7 +6281,7 @@ function marginTip(i, page) {
         : "Mark for the missing relic or leave unmarked to roll for a relic or curiosity."
       : game.mark === i
         ? "Marked. No chance of a curiosity while marked."
-        : "Leave unmarked for a " + hunts[i].rare + "% chance of a curiosity.";
+        : "Leave unmarked to keep searching.";
   if (!page.finds.includes(hunts[i].base) && game.depth > 1)
     return "Defeat again for the usual drop.";
   return game.depth === 1
@@ -6233,13 +6330,14 @@ function fieldBook() {
     ${i === game.wave && game.book.retry ? marginTip(i, page) : ""}
     <div class="pockets"><b>Loot · ${page.finds.length}/3</b><span>${page.retreats} retreats</span></div>
     <ul>${finds}</ul>
+    ${trailLine(i)}
     ${i === game.wave && game.book.retry ? "" : `<div class="advice">${marginTip(i, page)}</div>`}
     <button class="toHunt" data-nav="hunts" data-target="${i}">See ${name} in Hunts ›</button>
     <div class="chapter">${survey === foes.length ? "Survey complete" : "Survey · " + survey + "/5"}<span>Rare finds · ${rare}/5</span></div>
   </section></div>
   <details class="rules"><summary>How records work</summary>
   ${page.best ? "Best cast · " + relics[page.skill][0] + ". " : ""}
-  Record the usual drop and relic from each creature to finish the survey. Curiosities are optional. Biggest hit counts one full cast including Burn and overkill. Fastest win counts the winning attempt in full rounds including collection. Time away counts too. Earlier saves retain kills and confirmed first drops. Other records start here. Loot is tracked separately for each creature.</details>
+  Record the usual drop and relic from each creature to finish the survey. Curiosities are optional. After five unmarked misses, each miss raises your first-find chance by one percentage point up to +15. Marks pause it. Each creature tracks its own finds. Biggest hit counts one full cast including Burn and overkill. Fastest win counts the winning attempt in full rounds including collection. Time away counts too. Earlier saves retain kills and confirmed first drops. Other records start here. Loot is tracked separately for each creature.</details>
   ${recordView()}`;
 }
 cycle = false;
@@ -6555,7 +6653,7 @@ function huntList() {
         ? item(2, "First clear")
         : ""
       : item(h.relic, active ? "Guaranteed" : h.chance + "%") +
-        item(h.curio, active ? "0% marked" : h.rare + "%");
+        item(h.curio, active ? "0% marked" : discovery(game, j).chance + "%");
     const action = active
       ? "Unmark"
       : spent
@@ -6567,6 +6665,7 @@ function huntList() {
       <div class="row"><h3>${name}${!spent && j === game.wave ? " · Now" : ""}</h3>
       ${fixed ? "" : `<button data-hunt="${j}" aria-pressed="${active}" ${canMark(game, j) ? "" : "disabled"}>${action}</button>`}</div>
       ${item(base, "Always")}${extras}
+      ${fixed ? "" : trailLine(j)}
       ${kills(game, j) || game.wave === j ? `<button class="readNote" data-read="${j}">Notebook · ${game.book.pages[j].finds.length}/3 finds${active && !game.book.pages[j].finds.includes(h.curio) ? " · Curiosity blocked" : ""} ›</button>` : ""}</section>`;
   });
   return `<div class="hunts"><h3>${spent ? "Next floor · " : ""}Ossuary ${game.depth + Number(spent)} · Hunts</h3><p>${status}</p>
@@ -6600,7 +6699,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -6831,6 +6930,14 @@ panel.onclick = (e) => {
     ledger();
     return;
   }
+  if (b.dataset.solo !== undefined) {
+    const skill = Number(b.dataset.solo);
+    openBag(-3);
+    draft = [skill];
+    ledger();
+    panel.querySelector(".result").scrollIntoView({ block: "center" });
+    return;
+  }
   if (nav === "stats") return openBag(-2);
   if (nav === "edit")
     return openBag(-3, Math.max(0, game.rotation.indexOf(selected)));
@@ -6997,15 +7104,17 @@ function showLootNotice(t, won, loot) {
     const other = bonus != null && !firstBell ? " + " + lootNames[bonus] : "";
     const gain = duplicate ? resonance(game, drop) : null;
     const grew = gain && gain.copies === (gain.tier * (gain.tier + 1)) / 2;
-    const action = firstBell
-      ? "Slot 4 + Hunts"
-      : gain
-        ? grew
-          ? "+3 power"
-          : gain.next - gain.copies + " to +3 power"
-        : drop === 1
-          ? "Try Firebrand"
-          : "Items";
+    const action = lastHaul.newSource
+      ? "New source"
+      : firstBell
+        ? "Slot 4 + Hunts"
+        : gain
+          ? grew
+            ? "+3 power"
+            : gain.next - gain.copies + " to +3 power"
+          : drop === 1
+            ? "Try Firebrand"
+            : "Items";
     if (news.dataset.find !== String(drop)) {
       news.dataset.find = drop;
       news.innerHTML =
