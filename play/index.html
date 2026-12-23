@@ -2322,6 +2322,94 @@ main.chapel.open canvas {
 .chapel .home .totals > div {
   overflow-wrap: anywhere;
 }
+
+/* The effects key remains accessible between casts. */
+#conditions {
+  min-height: 26px;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+#statusTip {
+  width: min(390px, 92vw);
+  max-height: 85dvh;
+  background: #211a20;
+  color: #f1dfc3;
+  border: 1px solid #aa7645;
+  padding: 12px 20px 20px;
+  font: 18px/1.3 Label;
+}
+#statusTip::backdrop {
+  background: #0a0810ad;
+}
+#statusTip h3 {
+  margin: 0;
+  font: 24px Title;
+}
+#statusTip button {
+  width: 44px;
+  font-size: 30px;
+}
+#statusTip b,
+.recipes section b {
+  display: block;
+  color: var(--gold);
+  font: 19px Label;
+}
+#statusTip small,
+.recipes section small {
+  color: #d3bca0;
+}
+.recipes section {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 2px solid #aa7645;
+  background: #100e1366;
+}
+.recipes section p {
+  margin: 5px 0;
+}
+.recipes section small {
+  display: block;
+  margin-bottom: 4px;
+}
+.recipes .peer {
+  color: var(--mint);
+  font: 18px Label;
+}
+.training {
+  border-block: 1px solid #705337;
+  padding: 12px 0;
+  font: 18px Label;
+}
+.training strong {
+  color: var(--mint);
+}
+.training b {
+  color: var(--gold);
+}
+.training p {
+  margin: 7px 0 0;
+  color: #cfbda8;
+  font: 16px/1.25 Label;
+}
+.training .pips {
+  display: flex;
+  gap: 5px;
+  margin: 9px 0;
+}
+.training .pips i {
+  flex: 1;
+  height: 8px;
+  background: #483535;
+}
+.training .pips i.filled {
+  background: var(--mint);
+}
+
+.recipes,
+.training {
+  scroll-margin-top: 58px;
+}
 </style>
 
 <script type="module">
@@ -4248,6 +4336,24 @@ export function assign(s, i, delta) {
 export const duration = (s) => roundMS - s.stats[7] * 125;
 export const castTime = (s) => duration(s) - 4625;
 export const life = (s) => 100 + 5 * (level(s) - 1) + 10 * s.stats[1];
+export function mastery(s, i) {
+  const earned = Math.floor(s.casts[i] / 4);
+  return { level: earned + 1, bonus: earned * 2, progress: s.casts[i] % 4 };
+}
+export const burnDamage = (s, i) =>
+  Math.round(power(s, i) * 0.55 * (1 + s.stats[6] * 0.25));
+export const interactions = [
+  { from: 2, to: 0, needs: "haunted", name: "Funeral Procession", factor: 2 },
+  {
+    from: 2,
+    to: 1,
+    needs: "haunted",
+    name: "Cremation",
+    factor: 1.8,
+    burns: true,
+  },
+  { from: 0, to: 1, needs: "fragments", name: "Bone Ash", factor: 1.4 },
+];
 export const power = (s, i) =>
   24 +
   3 *
@@ -4255,14 +4361,14 @@ export const power = (s, i) =>
       Number(tagged(i, "Magic")) * s.stats[3]) +
   2 * (level(s) - 1) +
   6 * s.ranks[i] +
-  2 * Math.floor(s.casts[i] / 4);
+  mastery(s, i).bonus;
 export const cost = (s, i) => 10 + 10 * s.ranks[i];
 export function plan(s) {
   if (s.lock) return s.lock;
   const foe = foes[s.wave],
     skill = s.rotation[s.turn % s.rotation.length];
   const hp = foe.hp + Math.round((s.depth - 1) * foe.hp * 0.35);
-  const { haunted, fragments, burn = 0 } = s.effects;
+  const { haunted, burn = 0 } = s.effects;
   const hit = Math.max(
     1,
     Math.round(
@@ -4270,23 +4376,17 @@ export function plan(s) {
     ),
   );
   const lost = s.injury + hit >= life(s);
-  const bell = tagged(skill, "Haunt"),
-    process = haunted && tagged(skill, "Bones"),
-    cremate = haunted && tagged(skill, "Ignite"),
-    ash = fragments && tagged(skill, "Ignite");
-  const name = process
-    ? "Funeral Procession"
-    : cremate
-      ? "Cremation"
-      : ash
-        ? "Bone Ash"
-        : relics[skill][1];
+  const bell = tagged(skill, "Haunt");
+  const combo = interactions.find(
+    (pair) => pair.to === skill && s.effects[pair.needs],
+  );
+  const name = combo?.name ?? relics[skill][1];
   // A reproducible roll keeps forecasts, live play and offline outcomes identical.
   const count = s.casts.reduce((a, b) => a + b, 0) + 1;
   const crit =
     (Math.imul(count, 2654435761) >>> 0) / 4294967296 < 0.05 * s.stats[4];
   const base = power(s, skill);
-  const multiplier = bell ? 0.25 : process ? 2 : cremate ? 1.8 : ash ? 1.4 : 1;
+  const multiplier = bell ? 0.25 : (combo?.factor ?? 1);
   const damage =
     burn +
     Math.round(
@@ -4302,7 +4402,7 @@ export function plan(s) {
   const effects = {};
   if (bell) effects.haunted = true;
   if (tagged(skill, "Bones")) effects.fragments = true;
-  if (cremate) effects.burn = Math.round(base * 0.55 * alchemy);
+  if (combo?.burns) effects.burn = burnDamage(s, skill);
   return {
     skill,
     hp,
@@ -5210,7 +5310,7 @@ $(".location").insertAdjacentHTML(
  <div class="row"><small id="enemyLevel"></small><span id="enemyHP"></span></div>
  <div class="row"><strong id="foe"></strong><span id="attack"></span></div>
  <div class="bar" role="meter" aria-label="Enemy health" aria-valuemin="0"><b id="enemyLife"></b></div>
- <div class="row"><span id="weak"></span><span id="conditions"></span></div>
+ <div class="row"><span id="weak"></span><button id="conditions" aria-haspopup="dialog"></button></div>
 </section>`,
 );
 panel.insertAdjacentHTML(
@@ -5348,11 +5448,43 @@ function editor() {
  <button class="brass upgrade" data-nav="apply" ${valid && dirty() ? "" : "disabled"}>Save rotation</button>
  <p class="hint">Casts run automatically from left to right and repeat. New loot never equips itself.</p>
  ${valid ? breakdown() : ""}
- <details class="recipes"><summary>How relics work together</summary>
- <p><b>Bone Ash</b> · Skull → Jar<br>Ignite fragments for 40% more damage.</p>
- <p><b>Death Knell</b> · Bell<br>Heal, inflict Haunted and reduce the next hit by 60%.</p>
- <p><b>Funeral Procession</b> · Bell → Skull<br>Six skeletons deal double damage.</p>
- <p><b>Cremation</b> · Bell → Jar<br>80% more damage and a burn on the next cast.</p></details>`;
+ ${interactionMenu()}`;
+}
+function interactionMenu(id) {
+  const pairs = interactions.filter(
+    (r) => id == null || r.from === id || r.to === id,
+  );
+  if (!pairs.length) return "";
+  const rows = pairs
+    .map((r) => {
+      const other = r.from === id ? r.to : r.from;
+      const direction =
+        id == null ? "" : r.from === id ? "Sets up" : "Boosted by";
+      const bonus = Math.round(100 * (r.factor - 1));
+      const jump =
+        id == null
+          ? ""
+          : game.bag[other]
+            ? `<button class="peer" data-peer="${other}">View ${lootNames[other]} ›</button>`
+            : `<small>Find ${lootNames[other]} · Beat ${other === 2 ? "the Watchman" : "Cutpurse"}</small>`;
+      return `<section>${direction ? `<small>${direction} ${lootNames[other]}</small>` : ""}
+      <b>${shortName(r.from)} → ${shortName(r.to)} · ${r.name}</b>
+      <p>${r.needs === "haunted" ? "Haunted gives" : "Fragments give"} ${shortName(r.to)} +${bonus}% damage.${r.burns ? ` Burn adds ${burnDamage(game, r.to)} damage once on the following cast. Alchemy increases it.` : ""}</p>${jump}</section>`;
+    })
+    .join("");
+  return `<details class="recipes"><summary>${id == null ? "How relics work together" : shortName(id) + " interactions · " + pairs.length}</summary>
+    <p>Cast in this order on the same enemy, with no other cast between them. The last slot loops to the first.</p>
+    ${rows}</details>`;
+}
+function masteryPanel(i) {
+  const m = mastery(game, i),
+    remaining = 4 - m.progress;
+  return `<section class="training">
+    <div class="row"><b>Mastery ${m.level}</b><strong>+${m.bonus} power</strong></div>
+    <div class="pips">${[0, 1, 2, 3].map((n) => `<i class="${n < m.progress ? "filled" : ""}"></i>`).join("")}</div>
+    <div class="row"><span>${remaining} more cast${remaining === 1 ? "" : "s"} to +2</span><b>${power(game, i)} → ${power(game, i) + 2} power</b></div>
+    <p>${game.casts[i]} casts total. Every 4 completed casts permanently add 2 power to this relic, even if you take it out of rotation. The bonus is included above.</p>
+    </section>`;
 }
 function upgradeHint(i) {
   if (i === 2)
@@ -5494,26 +5626,28 @@ function renderPage() {
             Math.round(power(game, 2) * 0.25) +
             " damage and heal up to " +
             Math.round(power(game, 2) * 0.22 * (1 + 0.25 * game.stats[6])) +
-            " HP. Haunt this enemy. "
+            " HP. Haunted cuts the next enemy hit by 60% and boosts Skull or Jar on the next cast. "
           : (i === 0
               ? "Three summoned skeletons strike for "
-              : "Hurl a burning jar for ") +
+              : "Throw fire for ") +
             power(game, i) +
-            " base damage. ") +
+            " base damage. " +
+            (i === 0
+              ? "Leaves Fragments for the next cast. Follow with Jar for +40% damage. "
+              : "Only a Jar cast after Bell causes Burn. ")) +
         (i === weakness
           ? "Strong here · " + Math.round(power(game, i) * 1.5) + " damage."
           : "") +
-        '</p><p class="hint">' +
+        "</p>" +
+        interactionMenu(i) +
+        masteryPanel(i) +
+        '<p class="hint">' +
         upgradeHint(i) +
         '</p><button class="brass upgrade" data-nav="upgrade" ' +
         (game.gold < price ? "disabled" : "") +
         ">+6 power　·　" +
         price +
-        ' gold</button><div class="stat mastery">Mastery ' +
-        (1 + floor(game.casts[i] / 4)) +
-        "　·　" +
-        (game.casts[i] % 4) +
-        "/4 casts to +2 power</div>";
+        " gold</button>";
     }
     html += '<p class="note">' + stories[i] + "</p>";
   }
@@ -5631,11 +5765,33 @@ panel.onclick = (e) => {
   }
   if (nav === "back") return back();
   if (nav === "close") return leave(true);
+  if (b.dataset.peer !== undefined) {
+    const peer = Number(b.dataset.peer);
+    if (trail.at(-1)?.page === peer) return back();
+    openBag(peer);
+    const menu = panel.querySelector(".recipes");
+    menu.open = true;
+    menu.scrollIntoView({ block: "start" });
+    return;
+  }
   if (id !== undefined) return openBag(+id);
   if (nav === "upgrade") upgrade(game, selected);
   save();
   ledger();
   paint();
+};
+const statusTip = document.createElement("dialog");
+statusTip.id = "statusTip";
+statusTip.setAttribute("aria-label", "Combat effects");
+document.body.append(statusTip);
+$("#conditions").onclick = () => {
+  const burn = Number($("#conditions").dataset.burn);
+  statusTip.innerHTML = `<form method="dialog" class="row"><h3>Combat effects</h3><button aria-label="Close effects">×</button></form>
+  <p><b>Haunted · Coffin Bell</b>The next enemy hit deals 60% less damage. Your next Skull deals double damage or your next Jar deals 80% more and applies Burn.</p>
+  <p><b>Burn · Bell → Jar</b>${burn ? `This burn adds ${burn} damage once.` : `At current power, Burn adds ${burnDamage(game, 1)} damage once.`} It triggers on your next cast. It uses 55% of Jar power, increased by 25% per Alchemy point.</p>
+  <p><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. This combo does not burn.</p>
+  <small>Effects last one turn on the same enemy. Defeat or retreat clears them.</small>`;
+  statusTip.showModal();
 };
 $("#bag").onclick = () => openBag();
 $("#skill").onclick = () => openBag(-3);
@@ -5680,7 +5836,11 @@ function paint() {
       (struck ? p.hit : 0) +
       (t >= 103 && !p.lost ? p.heal : 0),
   );
-  const impact = impactAt(t, { ...p, wounds: game.wounds }, p.skill ? [103] : hits);
+  const impact = impactAt(
+    t,
+    { ...p, wounds: game.wounds },
+    p.skill ? [103] : hits,
+  );
   const dealt = impact.total;
   const left = max(0, p.hp - game.wounds - dealt);
   show(t, {
@@ -5715,13 +5875,14 @@ function paint() {
   $("#attack").classList.toggle("lethal", p.lost);
   $("#weak").textContent = "Weak to " + relics[p.weak][1];
   const effects = t < 103 ? game.effects : left > 0 && !p.lost ? p.effects : {};
+  $("#conditions").dataset.burn = effects.burn || 0;
   $("#conditions").textContent = effects.haunted
-    ? "Haunted · −60%"
+    ? "Haunted · −60% ?"
     : effects.fragments
-      ? "Fragments"
+      ? "Fragments ?"
       : effects.burn
-        ? "Burn · " + effects.burn
-        : "";
+        ? "Burn · " + effects.burn + " ×1 ?"
+        : "Effects ?";
   $("#profile").textContent = points(game)
     ? "Stats +" + points(game)
     : "Stats ›";
@@ -5804,10 +5965,7 @@ function paint() {
       bonus +
       (t < 103
         ? ""
-        : " · " +
-          dealt +
-          " damage" +
-          (p.heal ? " · +" + p.heal + " HP" : ""));
+        : " · " + dealt + " damage" + (p.heal ? " · +" + p.heal + " HP" : ""));
   }
   $("#news").classList.toggle(
     "discover",
