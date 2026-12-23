@@ -2410,6 +2410,45 @@ main.chapel.open canvas {
 .training {
   scroll-margin-top: 58px;
 }
+
+main:not(.open) #news.haul {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font: 16px/1.15 Label;
+  color: var(--cream);
+  padding: 5px 12px;
+}
+#news.haul i {
+  width: 36px;
+}
+#news.haul b {
+  display: block;
+  font: 17px Title;
+  color: var(--gold);
+}
+#news.haul.discover b {
+  color: var(--mint);
+}
+#news:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.keepsakes .itemLore {
+  font: 16px/1.25 Label;
+  color: #cfbda8;
+  margin: 0 0 12px;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  main:not(.open) #news.haul {
+    font-size: 14px;
+    padding: 2px 8px;
+  }
+  #news.haul b {
+    font-size: 15px;
+  }
+}
 </style>
 
 <script type="module">
@@ -2487,7 +2526,11 @@ export function raster(
   orbit = 0,
   refined = false,
   motion = null,
+  pickup = 0,
 ) {
+  // Victory poses use the encounter clock, independent of the walk cycle.
+  const perk = [1, 4, 5, 3, 1][pickup - 39] ?? 0;
+  const swell = [0.6, 1, 0.6, 0.25][pickup - 56] ?? 0;
   const merchant = refined === "merchant";
   const painted = merchant || refined === "painted";
   const ramps = painted ? paintedMaterials : original;
@@ -2679,11 +2722,15 @@ export function raster(
     bag[1] = 25 + stand * 1.2 + motion.bag[1];
     bag[2] += motion.bag[2];
   }
+  const radius = 15 + 2.5 * swell,
+    height = 15.8 + swell,
+    depth = 14 + 2 * swell;
+  bag[1] -= 1.5 * swell;
   mesh(
     bag,
-    [15, 0, 0],
-    [0, 15.8, 0],
-    [0, 0, 14],
+    [radius, 0, 0],
+    [0, height, 0],
+    [0, 0, depth],
     [
       [-1, 0, -4],
       [-0.95, 0.48, -2],
@@ -2702,9 +2749,9 @@ export function raster(
   // Patches and stitches lie on the actual surface, including the rear.
   const clothPoint = (a, b, d = 0.0) =>
     add(bag, [
-      (15 + d) * sin(a) * cos(b),
-      (15.8 + d) * sin(b),
-      (13.7 + d) * cos(a) * cos(b),
+      (radius + d) * sin(a) * cos(b),
+      (height + d) * sin(b),
+      (depth - 0.3 + d) * cos(a) * cos(b),
     ]);
   for (const [a, b, mat] of [
     ...(painted
@@ -2796,6 +2843,7 @@ export function raster(
     bone(add(bag, [-9, 3, 6]), grip, 4.5, 1.45, "linen");
     bone(grip, add(grip, [1, -7, 0]), 1.2, 2.6, "linen");
   }
+  let hand;
   for (const side of [-1, 1]) {
     part();
     const shoulder = add(chest, [side * 6, 0.2, 0]);
@@ -2813,6 +2861,19 @@ export function raster(
           );
     if (motion && side > 0)
       motion.wrist.forEach((v, i) => (wrist[i] += stand * (v - wrist[i])));
+    if (side > 0) {
+      const reach = [
+        [9, 7, 18],
+        [11, 5, 22],
+        [12, 10, 23],
+        [12, 19, 24],
+        [11, 22, 24],
+        [10, 22, 21],
+        [9, 17, 17],
+      ][pickup - 48];
+      if (reach) wrist.splice(0, 3, ...reach);
+      hand = view(wrist);
+    }
     const elbow =
       side < 0
         ? add(shoulder, [-7, -7, -1])
@@ -2880,6 +2941,7 @@ export function raster(
   const look =
     (painted ? -0.12 : -0.52) +
     (motion?.look ?? 0) +
+    perk * 0.045 +
     0.1 * stand -
     (merchant ? 0.34 : 0.52) * front +
     (merchant ? 0.34 : 0.85) * back +
@@ -2891,11 +2953,11 @@ export function raster(
   shape(0, 0, 0, 7.9, 8.3, 7, "green");
   shape(0, -4, 2, 6.1, 5, 5.2, "green");
   for (const s of [-1, 1]) {
-    const tip = at(s * 15, 14 + breath + roll * 0.33, 2);
+    const tip = at(s * (15 - perk), 14 + perk + breath + roll * 0.33, 2);
     bone(at(s * 6, 0, -1), tip, 3.4, 0.12, "green");
     bone(
       at(s * 7, 0, 1.4),
-      at(s * 14, 12 + breath + roll * 0.33, 2.9),
+      at(s * (14 - perk), 12 + perk + breath + roll * 0.33, 2.9),
       2.15,
       0.08,
       "ear",
@@ -2932,7 +2994,7 @@ export function raster(
     shape(0, -2.6, 10.8, 2.65, 2.35, 2.1, "ear");
     shape(-0.4, -1.4, 11.9, 1, 0.7, 0.7, "skin");
   }
-  return { rgba: finish(), bag: view(bag) };
+  return { rgba: finish(), bag: view(bag), hand };
 }
 const sphere = Array.from({ length: 9 }, (_, i) => {
   const a = ((i - 4) * PI) / 8;
@@ -3217,14 +3279,14 @@ const hall = chapelSurface(room);
 const scene=document.querySelector('canvas'),ctx=scene.getContext('2d');
 const play=document.querySelector('#play'),slider=document.querySelector('input');
 const sprites=new Map();
-function pose(k,turn=0,motion=null){
- const key=motion??(k+"/"+turn);
+function pose(k,turn=0,motion=null,pickup=0){
+ const key=pickup ? "loot/"+pickup : motion??(k+"/"+turn);
  if(!sprites.has(key)){
   const sprite=document.createElement("canvas");
   sprite.width=W;sprite.height=H;
-  const {rgba,bag}=raster(k,false,turn*Math.PI/32,"merchant",motion);
+  const {rgba,bag,hand}=raster(k,false,turn*Math.PI/32,"merchant",motion,pickup);
   sprite.getContext('2d').putImageData(new ImageData(rgba,W,H),0,0);
-  sprites.set(key,{sprite,bag});
+  sprites.set(key,{sprite,bag,hand});
  }
  return sprites.get(key);
 }
@@ -4008,8 +4070,8 @@ function show(index, combat = null) {
   ctx.imageSmoothingEnabled = false;
   const lighting = combat ? chapelLight(index, combat) : null;
   if (impact) lighting[1].dissolve = impact.dissolve;
-  const { sprite, bag } = combat
-    ? pose(frame, turn, motion)
+  const { sprite, bag, hand } = combat
+    ? pose(frame, turn, motion, defeated && k >= 39 && k < 60 ? k : 0)
     : pose(
         !inspecting && index >= 45 && index < 57
           ? [52, 51, 50, 49][floor((index - 45) / 3)]
@@ -4195,11 +4257,12 @@ function show(index, combat = null) {
   );
   if (impact) impactFX(combat, impact, rx, ry);
   if (!defeated) return;
-  const appear = combat ? 120 : 135;
-  const collect = combat ? 153 : 176;
+  if (combat) return drawHaul(index, combat, x, y, hand, sx, sy);
+  const appear = 135;
+  const collect = 176;
   if (index >= appear && index < collect) {
-    const u = combat ? ease((index - 128) / 25) : ease((index - 148) / 28);
-    const originY = combat ? 309 : 405;
+    const u = ease((index - 148) / 28);
+    const originY = 405;
     const cx = 810 + (sx - 810) * u,
       cy =
         originY +
@@ -4207,15 +4270,12 @@ function show(index, combat = null) {
         90 * sin(PI * u) -
         9 * sin((index - appear) * 0.4);
     glow(cx, cy, 31, "#ffb438aa");
-    if (combat) charm(combat.drop, cx, cy);
-    else {
-      dot(cx - 6, cy - 9, "#7f3f20", 7, 9);
-      dot(cx - 4, cy - 8, "#e79a35", 5, 7);
-      dot(cx - 2, cy - 5, "#fff095", 2, 4);
-    }
+    dot(cx - 6, cy - 9, "#7f3f20", 7, 9);
+    dot(cx - 4, cy - 8, "#e79a35", 5, 7);
+    dot(cx - 2, cy - 5, "#fff095", 2, 4);
   }
   burst(index - collect, sx, sy, false);
-  if (!combat && index > 181) {
+  if (index > 181) {
     ctx.save();
     ctx.globalAlpha = ease((index - 181) / 11);
     shadow(786, 422, gallery ? [42, 61, 49, 35, 37][species] : 64, 10, 0.85);
@@ -4440,6 +4500,18 @@ export function upgrade(s, i) {
   s.ranks[i]++;
   return true;
 }
+// The first Watchman drops the key as well as the newly discovered Bell.
+export function haul(s) {
+  const item = foes[s.wave].drop;
+  const bell = item === 4 && !s.bag[2];
+  const drop = bell ? 2 : item;
+  return {
+    drop,
+    bonus: bell ? item : null,
+    coins: 10 + 3 * s.wave,
+    discovery: !s.bag[drop],
+  };
+}
 function resolveRound(s) {
   const result = plan(s);
   if (s.pending) {
@@ -4463,9 +4535,9 @@ function resolveRound(s) {
     s.summary = result.name + " · " + result.damage + " damage";
     return;
   }
-  const drop = foes[s.wave].drop,
-    coins = 10 + s.wave * 3;
+  const { drop, bonus, coins } = haul(s);
   s.bag[drop]++;
+  if (bonus != null) s.bag[bonus]++;
   s.xp += 20;
   s.gold += coins;
   s.injury = s.wounds = 0;
@@ -4475,8 +4547,7 @@ function resolveRound(s) {
       : lootNames[drop] + " · +" + coins + " gold · +20 XP";
   if (++s.wave === foes.length) {
     s.summary = "Chapel cleared · Vestry Key · +" + coins + " gold · +20 XP";
-    if (!s.bag[2]) {
-      s.bag[2] = 1;
+    if (bonus != null) {
       s.summary = "Chapel cleared · Coffin Bell + slot 4 ›";
     }
     s.wave = 0;
@@ -4979,6 +5050,97 @@ function cleave(t) {
   }
   ctx.restore();
 }
+// The floor, hand and sack follow the same clock on replay, resume and live play.
+export function scatter(t, start, end, floorY, height, duration) {
+  const u = Math.min(1, Math.max(0, t / duration));
+  const bounce = Math.min(1, Math.max(0, (t - duration) / 5));
+  return [
+    start + (end - start) * (u * 0.94 + bounce * 0.06),
+    floorY -
+      (1 - u) * 32 -
+      height * (4 * u * (1 - u) + 0.19 * 4 * bounce * (1 - bounce)),
+  ];
+}
+
+function glint(x, y, phase) {
+  const n = 1 + Math.round(2 * Math.abs(Math.sin(phase)));
+  dot(x - 2 * n, y, "#efaa47", 2 * n + 1, 1);
+  dot(x, y - 2 * n, "#ffeba0", 1, 2 * n + 1);
+  dot(x, y, "#fff5d4", 1);
+}
+
+function penny(x, y, t) {
+  const w = t < 0 ? 3 : 1 + Math.round(Math.abs(cos(t * 0.59)) * 2);
+  const h = t < 0 ? 2 : 3;
+  dot(x - w * 2, y - h * 2 + 2, "#371813", w * 2 + 1, h * 2);
+  dot(x - w * 2 + 2, y - h * 2, "#371813", w * 2 - 1, h * 2 + 2);
+  dot(x - 2 * w, y - h * 2 + 2, "#d78a30", w * 2 + 1, h * 2 - 1);
+  dot(x - 2 * w + 2, y - h * 2, "#ffe182", w * 2 - 1);
+  dot(x - w + 1, y - h * 2 + 2, "#a65921", w, h * 2 - 2);
+  dot(x - 2 * w, y - 2, "#fff3b8", 1, 2);
+}
+
+function drawHaul(t, loot, x, y, hand, sx, sy) {
+  if (t < 117 || t >= 181) return;
+  const { drop, coins, bonus, discovery } = loot;
+  const count = Math.ceil(coins / 4);
+  for (let i = 0; i < count; i++) {
+    const age = t - 117 - i;
+    const take = t - 144 - i * 2;
+    if (age < 0 || take >= 13) continue;
+    const floorY = 438 + 8 * sin(i * 3.7);
+    const [px, py] = scatter(
+      age,
+      779,
+      591 + i * 22,
+      floorY,
+      32 + 13 * ((i * 5) % 3),
+      12 + i,
+    );
+    if (take < 0) {
+      shadow(px, floorY + 4, 7, 3, 0.7);
+      penny(px, py, age < 17 + i ? age : -1);
+    } else {
+      const u = take / 13;
+      penny(px + (sx - px) * u, py + (sy - py) * u - 107 * sin(PI * u), take);
+    }
+  }
+  if (bonus != null && t < 160) {
+    const [kx, ky] = scatter(t - 117, 794, 668, 413, 56, 18);
+    const u = clamp((t - 145) / 15);
+    if (!u) shadow(kx, 430, 15, 5, 0.66);
+    charm(bonus, kx + (sx - kx) * u, ky + (sy - ky) * u - 114 * sin(u * PI));
+  }
+  if (t < 168) {
+    let [px, py] = scatter(t - 117, 768, 617, 414, 65, 18);
+    if (t < 147) shadow(px, 431, 17, 5, 0.63);
+    else if (t < 156) {
+      px = x + hand[0] * scale + 12;
+      py = y - hand[1] * scale - 10;
+    } else {
+      // Release just outside the cheek and clear the ears before dropping in.
+      const u = (t - 156) / 12;
+      px = 623 + (sx - 623) * u;
+      py = 378 + (sy - 378) * u - 84 * sin(PI * u);
+    }
+    glow(px, py, discovery ? 43 : 28, discovery ? "#ffbf537e" : "#e6ad423b");
+    ctx.save();
+    ctx.translate(Math.round(px), Math.round(py));
+    if (t < 135) ctx.rotate((Math.floor((t - 117) / 3) * PI) / 3);
+    if (t >= 150 && t < 157) ctx.rotate(t < 153 ? -0.24 : 0.22);
+    charm(drop, 0, 0);
+    ctx.restore();
+    if (discovery && t >= 134 && t < 157) glint(px + 13, py - 14, t * 0.43);
+  } else {
+    const age = t - 168;
+    ctx.save();
+    ctx.globalAlpha = 1 - age / 13;
+    glow(sx, sy, 42, "#ffb74a8c");
+    for (let i = 0; i < 4; i++)
+      glint(sx + (i - 1.5) * (7 + age), sy - 12 - age * (1 + (i % 2)), age + i);
+    ctx.restore();
+  }
+}
 // Low-resolution reflected light, composited through the actor alpha mask.
 const lightLayer = document.createElement("canvas");
 lightLayer.width = 128;
@@ -5330,7 +5492,8 @@ const stories = [
   "",
   "Knucklebone had a surprisingly expensive habit.",
 ];
-let selected = -1,
+let lastHaul = null,
+  selected = -1,
   afterWin = false,
   arrival = !game.injury;
 $("#skill").insertAdjacentHTML(
@@ -5531,7 +5694,7 @@ function inventory() {
     .map((n, j) =>
       j < relics.length || !n
         ? ""
-        : `<div>${symbol(j)}<span>${lootNames[j]}</span>×${n}</div>`,
+        : `<div data-keepsake="${j}">${symbol(j)}<span>${lootNames[j]}</span>×${n}</div><p class="itemLore">${stories[j]}</p>`,
     )
     .join("");
   const content = {
@@ -5653,10 +5816,10 @@ function renderPage() {
   }
   panel.innerHTML = html;
 }
-function openBag(i = -1, index = 0) {
+function openBag(i = -1, index = 0, section = "Relics") {
   if (panel.hidden) {
     trail.length = 0;
-    tab = "Relics";
+    tab = section;
   } else trail.push({ page: selected, scroll: panel.scrollTop });
   selected = i;
   if (i === -3) {
@@ -5700,10 +5863,14 @@ function back() {
 function update() {
   const locked = !!game.lock;
   const xp = game.xp;
-  const rounds = advance(game, Date.now());
+  const now = Date.now();
+  const pendingLoot =
+    game.elapsed + now - game.clock >= duration(game) ? haul(game) : null;
+  const rounds = advance(game, now);
   if (!rounds && !locked && game.lock && !panel.hidden) ledger();
   if (rounds) {
     afterWin = rounds === 1 && game.xp > xp;
+    lastHaul = afterWin ? pendingLoot : null;
     arrival = !afterWin && !game.injury;
     if (!panel.hidden) ledger();
     save();
@@ -5797,7 +5964,16 @@ $("#bag").onclick = () => openBag();
 $("#skill").onclick = () => openBag(-3);
 $(".vitals").insertAdjacentHTML("beforeend", '<button id="profile"></button>');
 $("#profile").onclick = () => openBag(-2);
-$("#news").onclick = () =>
+$("#news").onclick = () => {
+  const id = $("#news").dataset.find;
+  if (id !== undefined) {
+    if (+id < relics.length) return openBag(+id);
+    openBag(-1, 0, "Items");
+    panel
+      .querySelector(`[data-keepsake="${id}"]`)
+      ?.scrollIntoView({ block: "center" });
+    return;
+  }
   openBag(
     newBell() && game.wave === 0
       ? 2
@@ -5807,6 +5983,7 @@ $("#news").onclick = () =>
           ? 1
           : -1,
   );
+};
 $("#pause").onclick = () => {
   update();
   game.paused = !game.paused;
@@ -5824,6 +6001,60 @@ function visualTick() {
   // Shorten only the brace between contact and cast. Keep the gait and VFX clocks intact.
   return tick >= 81 - game.stats[7] * 3 ? tick + game.stats[7] * 3 : tick;
 }
+const findRemarks = {
+  1: "“Still warm. Mine.”",
+  2: "“Sounds expensive.”",
+  4: "“Another lock, then.”",
+  5: "“Pocket-sized fortune.”",
+  6: "“Better out than in.”",
+  8: "“Every penny counts.”",
+};
+function showLootNotice(t, won, loot) {
+  const news = $("#news");
+  // Only a resolved reward can link into inventory. The preview has no side effects.
+  const collecting = !game.paused && won && t >= 135;
+  const receipt = !game.paused && lastHaul && t < 81 && Date.now() >= until;
+  news.disabled = collecting;
+  news.classList.toggle("haul", !!receipt);
+  news.classList.toggle("discover", !!receipt && lastHaul.discovery);
+  if (receipt) {
+    const { drop, bonus, coins, discovery } = lastHaul;
+    const title =
+      bonus != null
+        ? "Chapel cleared · Bell + key"
+        : (discovery ? "New · " : "") + lootNames[drop];
+    const action =
+      bonus != null
+        ? "Slot 4 unlocked"
+        : drop === 1 && discovery
+          ? "Try Firebrand"
+          : drop < relics.length
+            ? "View relic"
+            : "View items";
+    if (news.dataset.find !== String(drop)) {
+      news.dataset.find = drop;
+      news.innerHTML =
+        symbol(drop) +
+        `<span><b>${title}</b>+${coins} gold · +20 XP · ${action} ›</span>`;
+    }
+    return true;
+  }
+  delete news.dataset.find;
+  if (!collecting) return false;
+  const name = lootNames[loot.drop];
+  const remark = findRemarks[loot.drop];
+  if (t < 145) news.textContent = "Spotted · " + name;
+  else if (t < 172 && loot.discovery && remark) news.textContent = remark;
+  else
+    news.textContent =
+      name +
+      (loot.bonus != null ? " + key" : "") +
+      " · " +
+      loot.coins +
+      " gold";
+  return true;
+}
+
 function paint() {
   const t = visualTick(),
     p = plan(game),
@@ -5843,12 +6074,13 @@ function paint() {
   );
   const dealt = impact.total;
   const left = max(0, p.hp - game.wounds - dealt);
+  const loot = haul(game);
   show(t, {
     ...p,
     impact,
     spawn: arrival,
     afterWin,
-    drop: game.wave === 4 && !game.bag[2] ? 2 : foes[game.wave].drop,
+    ...loot,
     health: hpNow / life(game),
     wounds: game.wounds,
   });
@@ -5929,50 +6161,46 @@ function paint() {
         ? "Casting"
         : (remaining / 1000).toFixed(1) + "s";
   $("#cool").style.width = 100 - (remaining / duration(game)) * 100 + "%";
-  $("#news").textContent = game.paused
-    ? "Paused · Away progress is off"
-    : Date.now() < until
-      ? notice
-      : struck && p.lost
-        ? "Retreat · Check " + relics[p.weak][0] + " upgrades ›"
-        : left === 0
-          ? "Victory · Collecting " +
-            (game.wave === 4 && !game.bag[2]
-              ? "Coffin Bell"
-              : lootNames[foes[game.wave].drop])
-          : newBell() && t < 81 && game.wave === 0
-            ? "Chapel cleared · Coffin Bell + slot 4 ›"
-            : newJar() && game.wave === 1
-              ? "New · Ember Jar　 /　 Try Firebrand ›"
-              : left < p.hp - game.wounds
-                ? p.name +
-                  (p.crit ? " · Crit" : "") +
-                  " · " +
-                  (p.hp - game.wounds - left) +
-                  " damage" +
-                  (p.heal
-                    ? " · +" + p.heal + " HP"
-                    : p.burn
-                      ? " · Burn"
-                      : p.skill === p.weak
-                        ? " · Weakness hit"
-                        : "")
-                : game.summary;
-  if (Date.now() >= until && !game.paused && !p.lost && t >= 81 && t < 135) {
-    const bonus = p.crit ? " · Crit" : p.burn ? " · Burn" : "";
-    $("#news").textContent =
-      p.name +
-      bonus +
-      (t < 103
-        ? ""
-        : " · " + dealt + " damage" + (p.heal ? " · +" + p.heal + " HP" : ""));
+  if (!showLootNotice(t, p.won, loot)) {
+    $("#news").textContent = game.paused
+      ? "Paused · Away progress is off"
+      : Date.now() < until
+        ? notice
+        : struck && p.lost
+          ? "Retreat · Check " + relics[p.weak][0] + " upgrades ›"
+          : left === 0
+            ? "Victory · Collecting " + lootNames[loot.drop]
+            : newBell() && t < 81 && game.wave === 0
+              ? "Chapel cleared · Coffin Bell + slot 4 ›"
+              : newJar() && game.wave === 1
+                ? "New · Ember Jar　 /　 Try Firebrand ›"
+                : left < p.hp - game.wounds
+                  ? p.name +
+                    (p.crit ? " · Crit" : "") +
+                    " · " +
+                    (p.hp - game.wounds - left) +
+                    " damage" +
+                    (p.heal
+                      ? " · +" + p.heal + " HP"
+                      : p.burn
+                        ? " · Burn"
+                        : p.skill === p.weak
+                          ? " · Weakness hit"
+                          : "")
+                  : game.summary;
+    if (Date.now() >= until && !game.paused && !p.lost && t >= 81 && t < 135) {
+      const bonus = p.crit ? " · Crit" : p.burn ? " · Burn" : "";
+      $("#news").textContent =
+        p.name +
+        bonus +
+        (t < 103
+          ? ""
+          : " · " +
+            dealt +
+            " damage" +
+            (p.heal ? " · +" + p.heal + " HP" : ""));
+    }
   }
-  $("#news").classList.toggle(
-    "discover",
-    ((!!newJar() && game.wave === 1) || !!newBell()) &&
-      !game.paused &&
-      left > 0,
-  );
 
   $("#warning").textContent = volatile ? "Saving unavailable" : "";
   const pause = $("#pause");
