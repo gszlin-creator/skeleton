@@ -2675,6 +2675,125 @@ main:not(.open) #news.combatCue {
   color: var(--cream);
   margin: 6px 0;
 }
+.lastTrip,
+.trip .actions button,
+.trip summary {
+  width: 100%;
+  background: #2a2424;
+  color: #f5d49e;
+  padding: 10px 8px;
+  border-bottom: 1px solid #866747;
+  cursor: pointer;
+  text-align: left;
+  font: 17px Label;
+}
+.trip .actions,
+.trip .haulStats {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+.trip .actions button {
+  text-align: center;
+}
+.trip .haulStats span {
+  flex: 1;
+  border-top: 1px solid #977858;
+  background: linear-gradient(#4a362d66, transparent);
+  padding: 7px;
+  color: #ddbd8d;
+}
+.trip .haulStats b {
+  display: block;
+  font-size: 24px;
+  color: var(--mint);
+}
+.trip .journey {
+  color: #ffdb93;
+  margin-bottom: 10px;
+}
+.trip .prize {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-block: 1px solid #78604766;
+  padding: 8px 4px;
+  text-align: left;
+  background: #241e20;
+  width: 100%;
+}
+.trip .prize span {
+  flex: 1;
+}
+.trip .prize i {
+  width: 40px;
+  flex-shrink: 0;
+}
+.trip .prize small {
+  display: block;
+  color: var(--mint);
+}
+.trip .setback {
+  margin: 10px 0;
+  color: #f3cab7;
+}
+.trip .route {
+  color: var(--mint);
+  font-size: 18px;
+  text-align: left;
+}
+.trip details {
+  margin-bottom: 12px;
+}
+.trip p {
+  color: #d4bfa9;
+}
+.chapel .receipt h2 {
+  font: 30px/1.1 Title;
+  margin: 10px 0 5px;
+}
+.trip,
+.trip .prize,
+.trip .route {
+  font: 17px/1.2 Label;
+}
+.trip .prize i {
+  width: 48px;
+}
+.trip .haulStats b {
+  font: 23px Title;
+}
+.trip .prize > span {
+  font-size: 19px;
+}
+.trip .setback {
+  color: #f3cab7;
+  margin: 8px 0;
+}
+.trip .liveRetry {
+  border-left: 2px solid var(--mint);
+  padding: 3px 8px;
+  color: #f5e6c7;
+}
+.trip .route {
+  margin: 5px 0;
+}
+.trip .prize .quality {
+  display: inline-block;
+}
+.trip p {
+  font: 16px/1.25 Label;
+}
+.trip .setback button {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #856358;
+  background: none;
+  padding: 6px 0;
+}
 .binding {
   background:
     repeating-linear-gradient(110deg, #351b190a 0 2px, #190b1130 3px 5px),
@@ -4836,6 +4955,7 @@ export function fresh(now) {
     rotation: [0],
     openFirst: false,
     guardLosses: 0,
+    setbacks: 0,
     turn: 0,
     summary: "Cutpurse carries an Ember Jar · Defeat him to steal it",
   };
@@ -4979,6 +5099,8 @@ export const hasGuard = (s, wave = s.wave) =>
   !!foes[wave].fireGuard &&
   (wave !== s.wave || s.guardLosses < 2);
 export const guardReduction = 60;
+// Learn only this opponent. The first defeat leaves a full-strength retry.
+export const readAttack = (s) => 10 * Math.max(0, s.setbacks - 1);
 export function plan(s) {
   if (s.lock) return s.lock;
   const foe = foes[s.wave],
@@ -4988,7 +5110,9 @@ export function plan(s) {
   const hit = Math.max(
     1,
     Math.round(
-      (foe.hit + 3 * (s.depth - 1) - 2 * s.stats[2]) * (haunted ? 0.4 : 1),
+      (foe.hit + 3 * (s.depth - 1) - 2 * s.stats[2]) *
+        (haunted ? 0.4 : 1) *
+        (1 - readAttack(s) / 100),
     ),
   );
   const lost = s.injury + hit >= life(s);
@@ -5248,6 +5372,7 @@ function resolveRound(s) {
   s.effects = result.lost || result.won ? {} : result.effects;
   if (result.lost) {
     if (hasGuard(s)) s.guardLosses++;
+    s.setbacks = Math.min(6, s.setbacks + 1);
     s.injury = s.wounds = 0;
     s.turn = 0;
     s.summary = "Retreated · Recovered · +3 gold · Retry";
@@ -5263,6 +5388,7 @@ function resolveRound(s) {
     return;
   }
   s.guardLosses = 0;
+  s.setbacks = 0;
   const { drop, bonus, coins, marked } = prize;
   if (marked) s.markedDepth = s.depth;
   s.bag[drop]++;
@@ -5326,6 +5452,8 @@ export function restore(json, now) {
   }
   if (s && s.openFirst === undefined) s.openFirst = false;
   if (s && s.guardLosses === undefined) s.guardLosses = 0;
+  if (s && s.setbacks === undefined) s.setbacks = 0;
+  if (s?.trip && !validTrip(s.trip)) delete s.trip;
   const validStats = (a) =>
     Array.isArray(a) &&
     a.length === 8 &&
@@ -5349,6 +5477,8 @@ export function restore(json, now) {
     typeof s.openFirst !== "boolean" ||
     !number(s.guardLosses) ||
     s.guardLosses > 2 ||
+    !number(s.setbacks) ||
+    s.setbacks > 6 ||
     typeof s.summary !== "string" ||
     ![
       s.clock,
@@ -5462,6 +5592,7 @@ export function chapelTrial(s, rotation, openFirst) {
     ...s,
     openFirst,
     guardLosses: 0,
+    setbacks: 0,
     book: null,
     stats: s.pending ?? s.stats,
     pending: undefined,
@@ -5571,6 +5702,69 @@ export function guardOptions(s) {
       options.push({ order, turns, hp: trace.at(-1).hp });
   }
   return options;
+}
+
+// Only the last receipt is retained. Progress is credited by advance, never by opening it.
+export function returnFromTrip(s, now) {
+  const ms = now - s.clock;
+  if (s.paused || !Number.isFinite(ms) || ms < 60000) {
+    advance(s, now);
+    return false;
+  }
+  const before = {
+    gold: s.gold,
+    xp: s.xp,
+    depth: s.depth,
+    wave: s.wave,
+    bag: [...s.bag],
+    casts: [...s.casts],
+  };
+  const losses = s.book.pages.map((p) => p.retreats);
+  const turns = advance(s, now);
+  s.trip = {
+    ms: Math.floor(ms),
+    turns,
+    depth: before.depth,
+    clears: s.depth - before.depth,
+    wins: (s.depth - before.depth) * foes.length + s.wave - before.wave,
+    gold: s.gold - before.gold,
+    xp: s.xp - before.xp,
+    level: level(before),
+    levels: level(s) - level(before),
+    drops: s.bag.map((n, i) => n - before.bag[i]),
+    first: before.bag.map((n) => n === 0),
+    mastery: s.casts.map(
+      (_, i) => mastery(s, i).bonus - mastery(before, i).bonus,
+    ),
+    copies: s.casts.map(
+      (_, i) => resonance(s, i).bonus - resonance(before, i).bonus,
+    ),
+    losses: s.book.pages.map((p, i) => p.retreats - losses[i]),
+  };
+  return true;
+}
+function validTrip(t) {
+  const count = (n) => Number.isSafeInteger(n) && n >= 0;
+  const list = (a, len, check = count) =>
+    Array.isArray(a) && a.length === len && a.every(check);
+  return (
+    [
+      "ms",
+      "turns",
+      "depth",
+      "wins",
+      "clears",
+      "gold",
+      "xp",
+      "level",
+      "levels",
+    ].every((k) => count(t[k])) &&
+    list(t.drops, lootNames.length) &&
+    list(t.first, lootNames.length, (n) => typeof n === "boolean") &&
+    list(t.mastery, relics.length) &&
+    list(t.copies, relics.length) &&
+    list(t.losses, foes.length)
+  );
 }
 
 // Hand-placed clusters on a 20px grid. The pickup, HUD and ledger share a sheet.
@@ -6554,20 +6748,7 @@ try {
   volatile = true;
   game = fresh(Date.now());
 }
-const oldGold = game.gold,
-  oldXP = game.xp,
-  oldKeys = game.bag[4];
-const away = advance(game, Date.now());
-if (away > 1)
-  announce(
-    "Away · +" +
-      (game.gold - oldGold) +
-      " gold · +" +
-      (game.xp - oldXP) +
-      " XP · " +
-      (game.bag[4] - oldKeys) +
-      " keys",
-  );
+const returned = returnFromTrip(game, Date.now());
 save();
 const main = $("main");
 main.classList.add("chapel");
@@ -6683,7 +6864,15 @@ const trail = [];
 let target = 0,
   discard = null;
 const pageName = (i) =>
-  i === -1 ? "Bag" : i === -2 ? "Stats" : i === -3 ? "Rotation" : lootNames[i];
+  i === -4
+    ? "Last haul"
+    : i === -1
+      ? "Bag"
+      : i === -2
+        ? "Stats"
+        : i === -3
+          ? "Rotation"
+          : lootNames[i];
 const orderChanged = () => draft.join() !== game.rotation.join();
 const dirty = () =>
   selected === -3 && (orderChanged() || opening !== game.openFirst);
@@ -6927,7 +7116,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -6936,6 +7125,51 @@ function inventory() {
     )
     .join("");
   return `<div class="tabs">${tabs}</div>${content[tab]}`;
+}
+function tripView() {
+  const t = game.trip;
+  const time = Math.floor(t.ms / 60000);
+  const durationText =
+    time >= 60 ? Math.floor(time / 60) + "h " + (time % 60) + "m" : time + "m";
+  const enemyName = (i) => roster[foes[i].id][0];
+  const toughest = t.losses.indexOf(Math.max(...t.losses));
+  const count = t.losses.reduce((a, b) => a + b, 0);
+  const gains = t.drops
+    .map((n, i) => ({ i, n }))
+    .filter((d) => d.n)
+    .sort(
+      (a, b) =>
+        Number(t.first[b.i]) - Number(t.first[a.i]) || tiers[b.i] - tiers[a.i],
+    );
+  const find = ({ i, n }) =>
+    `<button class="prize" data-loot="${i}">${symbol(i)}<span>${t.first[i] ? "<small>First find</small>" : ""}${lootNames[i]} ${quality(i)}</span>×${n} ›</button>`;
+  const lines = t.mastery
+    .map((gain, i) =>
+      gain + t.copies[i]
+        ? `<button class="prize" data-id="${i}">${symbol(i)}<span>${shortName(i)} · +${gain + t.copies[i]} power<small>Mastery +${gain} · Copies +${t.copies[i]}</small></span>›</button>`
+        : "",
+    )
+    .join("");
+  const retry = game.book.retry;
+  const outcome = retry ? forecast(game, game.rotation) : null;
+  const safe = outcome > 0 && Number.isFinite(outcome);
+  return `<section class="trip">
+ <small>${durationText} away${t.ms > idleLimit ? " · 4h credited (limit)" : ""} · ${t.turns} turns · In bag</small>
+ <div class="haulStats"><span>Gold<b>+${t.gold}</b></span><span>XP<b>+${t.xp}</b></span><span>Victories<b>${t.wins}</b></span></div>
+ <div class="journey">Ossuary ${t.depth}${t.clears ? " → " + (t.depth + t.clears) : ""}　·　Lv. ${t.level}${t.levels ? " → " + (t.level + t.levels) + "　·　+" + 2 * t.levels + " pts" : ""}</div>
+ ${gains.length ? find(gains[0]) : ""}
+ <div class="setback">${count ? `<button data-read="${toughest}">${enemyName(toughest)} caused ` + (t.losses[toughest] === count ? "" : t.losses[toughest] + " of ") + count + " retreat" + (count === 1 ? "" : "s") + " ›</button>" : "No retreats"}</div>
+ ${
+   retry
+     ? `<div class="liveRetry">Now · ${enemyName(game.wave)}${readAttack(game) ? " · −" + readAttack(game) + "% damage taken" : ""}<br>${safe ? "On track to win in " + outcome + (outcome === 1 ? " turn" : " turns") : outcome === 0 ? "Another retreat predicted" : "Fight exceeds 12 turns"}</div>
+ <button class="route" data-nav="retry">${safe ? "Review this enemy" : "Read retry advice"} ›</button>`
+     : ""
+ }
+ <div class="actions"><button data-nav="stats">${points(game) ? "Assign " + points(game) + " pts" : "View stats"} ›</button><button data-nav="edit">Edit rotation ›</button></div>
+ ${gains.length > 1 ? `<details class="allDrops"><summary>Other finds · ${gains.length - 1} types</summary>${gains.slice(1).map(find).join("")}</details>` : ""}
+ ${lines ? "<small>Relic gains</small>" + lines : ""}
+ <p>After two retreats, the Merchant reads the enemy’s attacks. Incoming damage drops 10%, then another 10% per retreat up to 50%. Victory resets it.</p>
+ <button class="link" data-nav="close">Back to the Chapel</button></section>`;
 }
 function ledger() {
   const opened = Array.from(
@@ -6949,13 +7183,15 @@ function ledger() {
 function renderPage() {
   const i = selected;
   const title =
-    i === -2
-      ? "The Merchant"
-      : i === -3
-        ? "Skill rotation"
-        : i < 0
-          ? "Bottomless Bag"
-          : lootNames[i];
+    i === -4
+      ? "The haul"
+      : i === -2
+        ? "The Merchant"
+        : i === -3
+          ? "Skill rotation"
+          : i < 0
+            ? "Bottomless Bag"
+            : lootNames[i];
 
   const home = i === -1;
   panel.classList.toggle("home", home);
@@ -6968,11 +7204,16 @@ function renderPage() {
   let html = `<div class="row"><button class="crumb" data-nav="back">‹　${crumb}</button>
     <span class="stat">${game.gold} gold</span>
     <button class="close" aria-label="Close bag" data-nav="close">×</button></div>`;
+  panel.classList.toggle("receipt", i === -4);
   if (!home) html += `<h2>${title}</h2>`;
   if (discard !== null) {
     panel.innerHTML =
       html +
       '<h3>Discard unsaved changes?</h3><p class="hint">Your saved rotation will stay active.</p><button class="brass upgrade" data-nav="keep">Keep editing</button><button class="link" data-nav="discard">Discard changes</button>';
+    return;
+  }
+  if (i === -4) {
+    panel.innerHTML = html + tripView();
     return;
   }
   if (i === -2 || i === -3) {
@@ -6985,6 +7226,13 @@ function renderPage() {
   const weakness = foes[game.wave].weak;
   if (home) {
     if (tab !== "Record") html += dossier();
+    if (game.trip)
+      html +=
+        '<button class="lastTrip" data-nav="trip">Last haul · +' +
+        game.trip.gold +
+        " gold · +" +
+        game.trip.xp +
+        " XP ›</button>";
   } else if (i < relics.length)
     html += `<p class="hint">${
       game.rotation.includes(i)
@@ -7115,6 +7363,26 @@ panel.onclick = (e) => {
   if (!b) return;
   const { nav, id, slot: position, pick } = b.dataset;
   update();
+  if (nav === "trip") return openBag(-4);
+  if (nav === "retry") {
+    leaf = game.wave;
+    openBag(-1);
+    tab = "Record";
+    ledger();
+    panel.querySelector(".retry")?.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (b.dataset.loot !== undefined) {
+    const loot = Number(b.dataset.loot);
+    if (loot < relics.length) return openBag(loot);
+    openBag(-1);
+    tab = "Items";
+    ledger();
+    panel
+      .querySelector('[data-keepsake="' + loot + '"]')
+      ?.scrollIntoView({ block: "center" });
+    return;
+  }
   if (b.dataset.read !== undefined) {
     const j = Number(b.dataset.read);
     if (trail.at(-1)?.tab === "Record") {
@@ -7259,6 +7527,13 @@ $("#conditions").onclick = () => {
   <p data-effect="burn"><b>Burn · Bell → Jar</b>${burn ? `This burn adds ${burn} damage once.` : `At current power, Burn adds ${burnDamage(game, 1)} damage once.`} It triggers on your next cast. It uses 55% of Jar power, increased by 25% per Alchemy point.</p>
   <p data-effect="fragments"><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. This combo does not burn.</p>
   <small>Effects last one turn on the same enemy. Defeat or retreat clears them.</small>`;
+  if (readAttack(game))
+    statusTip
+      .querySelector("form")
+      .insertAdjacentHTML(
+        "afterend",
+        `<p><b>Reading attacks · −${readAttack(game)}%</b>After two retreats you take 10% less damage, then 10% less per extra retreat up to 50%. Ends on victory. Stacks with Haunted.</p>`,
+      );
   if (game.guardLosses === 2)
     statusTip
       .querySelector("form")
@@ -7480,7 +7755,9 @@ function paint() {
         ? "Burn · " + effects.burn + " ×1 ?"
         : hasGuard(game)
           ? "Guard ?"
-          : "Effects ?";
+          : readAttack(game)
+            ? "Read −" + readAttack(game) + "% ?"
+            : "Effects ?";
   $("#profile").textContent = points(game)
     ? "Stats +" + points(game)
     : "Stats ›";
@@ -7603,20 +7880,47 @@ function paint() {
     pause.innerHTML = game.paused ? '<span class="triangle"></span>' : "";
   }
 }
+let asleep = false;
 function frame() {
+  if (asleep) return requestAnimationFrame(frame);
   const rounds = update();
   if (rounds || current !== visualTick()) paint();
   requestAnimationFrame(frame);
 }
-function checkpoint() {
+function sleepChapel() {
+  if (asleep) return;
   update();
   save();
+  asleep = true;
 }
-window.addEventListener("pagehide", checkpoint);
-document.addEventListener("visibilitychange", () => {
-  checkpoint();
+function wakeChapel() {
+  if (!asleep) return;
+  asleep = false;
+  const now = Date.now();
+  const crossedTurn = now - game.clock + game.elapsed >= duration(game);
+  const report = returnFromTrip(game, now);
+  save();
+  if (!game.paused && crossedTurn) {
+    afterWin = false;
+    lastHaul = null;
+    arrival = !game.injury;
+  }
+  if (report && statusTip.open) statusTip.close();
+  if (!panel.hidden) {
+    ledger();
+    if (report && selected === -4) panel.scrollTop = 0;
+  } else if (report) openBag(-4);
   paint();
+}
+window.addEventListener("pagehide", sleepChapel);
+window.addEventListener("pageshow", () => {
+  if (!document.hidden) wakeChapel();
 });
+document.addEventListener("visibilitychange", () =>
+  document.hidden ? sleepChapel() : wakeChapel(),
+);
+if (returned) openBag(-4);
+if (document.hidden) sleepChapel();
 scene.addEventListener("contextrestored", paint);
 window.render_game_to_text = () =>
   JSON.stringify({ ...game, round: plan(game), tick: current });
