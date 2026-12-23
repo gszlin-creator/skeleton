@@ -2449,6 +2449,128 @@ main:not(.open) #news.haul {
     font-size: 15px;
   }
 }
+
+/* Rarity is written wherever colour is used. */
+.chapel .home .tabs {
+  gap: clamp(9px, 3vw, 17px);
+  justify-content: space-between;
+}
+.chapel .home .tabs button {
+  letter-spacing: 0.025em;
+}
+.quality,
+.extra {
+  font: 15px Label;
+}
+.quality {
+  letter-spacing: 0.035em;
+}
+.extra,
+.copies strong {
+  color: var(--mint);
+}
+.traits {
+  flex-wrap: wrap;
+}
+.traits .quality {
+  border-color: currentColor;
+}
+.rarityKey {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font: 18px Label;
+}
+.copies,
+.hunts {
+  font: 18px/1.25 Label;
+  scroll-margin-top: 60px;
+}
+.copies {
+  padding: 12px 0 4px;
+  border-bottom: 1px solid #705337;
+}
+.copies b,
+.hunts h3 {
+  color: var(--gold);
+}
+.copies p,
+.hunts p {
+  font: 17px/1.26 Label;
+  color: #ddcdb7;
+  margin: 7px 0;
+}
+.hunts h3 {
+  font: 21px Title;
+  margin: 0;
+}
+.hunt {
+  padding: 10px 12px 12px;
+  margin: 12px 0;
+  border: 1px solid #64482e;
+  background: #17131899;
+}
+.hunt.chosen {
+  border-color: var(--mint);
+  background: #142523aa;
+}
+.hunt button {
+  min-width: 80px;
+  color: var(--gold);
+  border: 1px solid #a47a49;
+  font: 18px Label;
+}
+.hunt.chosen button {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.hunt .row {
+  border-bottom: 1px solid #654d3977;
+  padding-bottom: 8px;
+  margin-bottom: 5px;
+}
+.dropLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 18px Label;
+  padding: 3px 0;
+}
+.dropLine i {
+  width: 29px;
+}
+.dropLine b {
+  color: var(--gold);
+  font: 16px Label;
+  margin-left: auto;
+}
+.dropLine .quality,
+.keepsakes .quality {
+  display: block;
+  font: 14px Label;
+}
+#news.haul .quality {
+  font: inherit;
+}
+@media (max-width: 370px) {
+  .chapel .home .tabs button {
+    font-size: 15px;
+  }
+  .chapel .home .tabs {
+    gap: 5px;
+  }
+}
+
+@media (max-width: 400px) {
+  main:not(.open) #news.haul {
+    font-size: 15px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  #news.haul b {
+    font-size: 15px;
+  }
+}
 </style>
 
 <script type="module">
@@ -4334,16 +4456,19 @@ export const lootNames = [
   "Lich Skull",
   "Ember Jar",
   "Coffin Bell",
-  "",
+  "Gilt Codex",
   "Vestry Key",
   "Dusk Shard",
   "Wolf Fang",
-  "",
+  "Blood Standard",
   "Grave Penny",
 ];
 export function fresh(now) {
   return {
     version: 2,
+    lootSeed: now >>> 0,
+    mark: -1,
+    markedDepth: 0,
     stats: Array(8).fill(0),
     effects: {},
     clock: now,
@@ -4421,7 +4546,8 @@ export const power = (s, i) =>
       Number(tagged(i, "Magic")) * s.stats[3]) +
   2 * (level(s) - 1) +
   6 * s.ranks[i] +
-  mastery(s, i).bonus;
+  mastery(s, i).bonus +
+  resonance(s, i).bonus;
 export const cost = (s, i) => 10 + 10 * s.ranks[i];
 export function plan(s) {
   if (s.lock) return s.lock;
@@ -4500,15 +4626,80 @@ export function upgrade(s, i) {
   s.ranks[i]++;
   return true;
 }
-// The first Watchman drops the key as well as the newly discovered Bell.
+// Item ids match both icon sheets. Tiers describe finds, not combat multipliers.
+export const rarities = [
+  ["Common", "#e0d1b6"],
+  ["Uncommon", "#abca83"],
+  ["Rare", "#8fb9e6"],
+  ["Epic", "#c6a2e8"],
+  ["Legendary", "#edbd68"],
+  ["Mythic", "#ef8186"],
+];
+export const tiers = [2, 1, 3, 4, 2, 1, 0, 5, 0];
+// One guaranteed item, plus at most one bonus after the first clear.
+export const hunts = [
+  { base: 8, relic: 1, chance: 40, curio: 3, rare: 5 },
+  { base: 6, relic: 0, chance: 25, curio: 7, rare: 2 },
+  { base: 5, relic: 1, chance: 30, curio: 3, rare: 8 },
+  { base: 8, relic: 0, chance: 35, curio: 7, rare: 4 },
+  { base: 4, relic: 2, chance: 20, curio: 3, rare: 10 },
+];
+export function resonance(s, i) {
+  const copies = Math.max(0, s.bag[i] - 1);
+  const tier = Math.floor((Math.sqrt(1 + 8 * copies) - 1) / 2);
+  return { copies, tier, bonus: tier * 3, next: ((tier + 1) * (tier + 2)) / 2 };
+}
+export function canMark(s, wave) {
+  return (
+    s.depth > 1 &&
+    Number.isInteger(wave) &&
+    wave >= 0 &&
+    wave < hunts.length &&
+    (s.markedDepth === s.depth || (wave >= s.wave && !s.lock?.won))
+  );
+}
+export function markHunt(s, wave) {
+  if (!canMark(s, wave)) return false;
+  s.mark = s.mark === wave ? -1 : wave;
+  return true;
+}
+// A fixed draw per enemy and floor. Rendering, forecasts and retries never advance it.
+function lootRoll(s) {
+  let x =
+    s.lootSeed ^
+    Math.imul(s.depth, 0x9e3779b1) ^
+    Math.imul(s.wave + 1, 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+  return (((x ^ (x >>> 16)) >>> 0) / 4294967296) * 100;
+}
 export function haul(s) {
-  const item = foes[s.wave].drop;
-  const bell = item === 4 && !s.bag[2];
-  const drop = bell ? 2 : item;
+  const table = hunts[s.wave];
+  const first = s.depth === 1 || s.lock?.legacyDrop;
+  const marked = !first && s.mark === s.wave && s.markedDepth !== s.depth;
+  let drop = foes[s.wave].drop,
+    bonus = null;
+  if (drop === 4 && !s.bag[2]) {
+    drop = 2;
+    bonus = 4;
+  } else if (!first) {
+    const roll = lootRoll(s);
+    const extra =
+      marked || roll < table.chance
+        ? table.relic
+        : roll < table.chance + table.rare
+          ? table.curio
+          : null;
+    drop = extra ?? table.base;
+    if (extra !== null) bonus = table.base;
+  }
+  const duplicate = drop < relics.length && s.bag[drop] > 0;
   return {
     drop,
-    bonus: bell ? item : null,
-    coins: 10 + 3 * s.wave,
+    bonus,
+    marked,
+    duplicate,
+    coins: 10 + s.wave * 3,
     discovery: !s.bag[drop],
   };
 }
@@ -4535,19 +4726,19 @@ function resolveRound(s) {
     s.summary = result.name + " · " + result.damage + " damage";
     return;
   }
-  const { drop, bonus, coins } = haul(s);
+  const { drop, bonus, coins, marked } = haul(s);
+  if (marked) s.markedDepth = s.depth;
   s.bag[drop]++;
   if (bonus != null) s.bag[bonus]++;
   s.xp += 20;
   s.gold += coins;
   s.injury = s.wounds = 0;
-  s.summary =
-    drop === 1 && s.bag[1] === 1
-      ? "Ember Jar · +10 gold · +20 XP"
-      : lootNames[drop] + " · +" + coins + " gold · +20 XP";
+  const names =
+    lootNames[drop] + (bonus == null ? "" : " + " + lootNames[bonus]);
+  s.summary = names + " · +" + coins + " gold · +20 XP";
   if (++s.wave === foes.length) {
-    s.summary = "Chapel cleared · Vestry Key · +" + coins + " gold · +20 XP";
-    if (bonus != null) {
+    s.summary = "Chapel cleared · " + s.summary;
+    if (drop === 2 && s.bag[2] === 1) {
       s.summary = "Chapel cleared · Coffin Bell + slot 4 ›";
     }
     s.wave = 0;
@@ -4589,6 +4780,13 @@ export function restore(json, now) {
         name: relics[s.lock.skill][1],
       });
   }
+  // 0.1.8 and imported v1 saves already contain all historic copy counts.
+  if (s && s.lootSeed === undefined) {
+    s.lootSeed = s.clock >>> 0;
+    s.mark = -1;
+    s.markedDepth = 0;
+    if (s.lock?.won) s.lock.legacyDrop = true;
+  }
   const validStats = (a) =>
     Array.isArray(a) &&
     a.length === 8 &&
@@ -4628,6 +4826,13 @@ export function restore(json, now) {
     ![s.bag, s.casts, s.ranks].every(
       (a, i) => Array.isArray(a) && a.length === (i ? 3 : 9) && a.every(number),
     ) ||
+    !number(s.lootSeed) ||
+    s.lootSeed > 0xffffffff ||
+    !Number.isInteger(s.mark) ||
+    s.mark < -1 ||
+    s.mark >= hunts.length ||
+    !number(s.markedDepth) ||
+    s.markedDepth > s.depth ||
     !s.bag[0] ||
     !configure({ ...s }, s.rotation) ||
     s.turn >= s.rotation.length
@@ -4736,6 +4941,42 @@ const inks = {
   m: "#f4b0eb",
 };
 const charms = {
+  3: [
+    ".....kkkkkkkkkk.",
+    "...kkyyyyyyyyggk",
+    "..kccccccccccogk",
+    ".kggggggggggggbk",
+    ".kgdkkkkkkkbgobk",
+    ".kgbkavggvakgobk",
+    ".kgbkagyygakgobk",
+    ".kgokvgkkvkggooo",
+    ".kgokagyygkyygok",
+    ".kgbkagggakgkgok",
+    ".kgbkaavvakgggok",
+    ".kgdkkkkkkkbgobk",
+    ".kgggggggggggobk",
+    ".kbbbbbbbbbbbok.",
+    "..kkkkkkkkkkkk..",
+  ],
+  7: [
+    "......kggk......",
+    ".kkkkkkyykkkkkk.",
+    "kyggggggggggggyk",
+    ".kkbkkbkgbkkbkk.",
+    "..kfrfrfrfrfrk..",
+    "..krbrrffrrbrk..",
+    "..krrrbggbrrrk..",
+    "..kfrbgkygbrfk..",
+    "..krrrgkggrrrk..",
+    "..krrrbygbrrrk..",
+    "..krbrrgrrrbrk..",
+    "..krkrrrrrkfrk..",
+    "..kk.kfrbrkkbk..",
+    "..k..krrrk..kk..",
+    "......krk....k..",
+    ".......k........",
+  ],
+
   2: [
     ".......kkk........",
     "......kykgk..rfr..",
@@ -5123,7 +5364,12 @@ function drawHaul(t, loot, x, y, hand, sx, sy) {
       px = 623 + (sx - 623) * u;
       py = 378 + (sy - 378) * u - 84 * sin(PI * u);
     }
-    glow(px, py, discovery ? 43 : 28, discovery ? "#ffbf537e" : "#e6ad423b");
+    glow(
+      px,
+      py,
+      discovery ? 43 : 28,
+      rarities[tiers[drop]][1] + (discovery ? "96" : "58"),
+    );
     ctx.save();
     ctx.translate(Math.round(px), Math.round(py));
     if (t < 135) ctx.rotate((Math.floor((t - 117) / 3) * PI) / 3);
@@ -5485,11 +5731,11 @@ const stories = [
   "“Previous owner unlikely to contest ownership.”",
   "“Warm enough to cook on. Once.”",
   "“Apparently you’re supposed to ring it after someone dies. Seems inefficient.”",
-  "",
+  "Names and debts in gold leaf. Half the names are crossed out.",
   "The Watchman’s key. Each one marks another circuit of the chapel.",
   "A sliver of amethyst found among Phial’s swallowed treasures.",
   "Spindle kept this tooth tangled in its web.",
-  "",
+  "A torn banner. The red thread is still warm.",
   "Knucklebone had a surprisingly expensive habit.",
 ];
 let lastHaul = null,
@@ -5675,6 +5921,63 @@ function upgradeHint(i) {
     " with this relic."
   );
 }
+function quality(id) {
+  const [label, ink] = rarities[tiers[id]];
+  return `<span class="quality" style="color:${ink}">${label}</span>`;
+}
+function copiesPanel(i) {
+  const { copies, bonus, next } = resonance(game, i);
+  const names = hunts.flatMap((h, j) =>
+    h.relic === i ? [roster[foes[j].id][0]] : [],
+  );
+  return `<section class="copies">
+    <div class="row"><b>${copies} extra ${copies === 1 ? "copy" : "copies"}</b><strong>+${bonus} power</strong></div>
+    <p>${next - copies} more for +3 power · ${power(game, i)} → ${power(game, i) + 3}</p>
+    <p>Copies add power automatically at 1, 3, 6, 10… extras. Keep every copy. Cast mastery is separate.</p>
+    <button class="link" data-nav="hunts">Hunt · ${names.join(" or ")} ›</button>
+    </section>`;
+}
+function huntList() {
+  const spent = game.markedDepth === game.depth,
+    first = game.depth === 1;
+  const status = first
+    ? "Beat the Watchman to unlock marks and bonus drops. Your first tour has fixed rewards."
+    : spent
+      ? "Copy collected. Pick a target for the next floor or unmark to roll for collectibles."
+      : game.lock?.won
+        ? "Loot locked for this victory. Choose again after collection."
+        : "Mark one enemy per floor. Your mark repeats until you change it.";
+  const rows = hunts.map((h, j) => {
+    const foe = foes[j],
+      name = roster[foe.id][0],
+      active = game.mark === j;
+    const cleared = j < game.wave;
+    const item = (id, odds) =>
+      `<div class="dropLine">${symbol(id)}<span>${lootNames[id]} ${quality(id)}</span><b>${odds}</b></div>`;
+    const fixed = first || (game.lock?.legacyDrop && j === game.wave);
+    const base = fixed ? foe.drop : h.base;
+    const extras = fixed
+      ? base === 4 && !game.bag[2]
+        ? item(2, "First clear")
+        : ""
+      : item(h.relic, active ? "Guaranteed" : h.chance + "%") +
+        item(h.curio, active ? "0% marked" : h.rare + "%");
+    const action = active
+      ? "Unmark"
+      : spent
+        ? "Mark next"
+        : cleared
+          ? "Cleared"
+          : "Mark";
+    return `<section class="hunt ${active ? "chosen" : ""}">
+      <div class="row"><h3>${name}${!spent && j === game.wave ? " · Now" : ""}</h3>
+      ${fixed ? "" : `<button data-hunt="${j}" aria-pressed="${active}" ${canMark(game, j) ? "" : "disabled"}>${action}</button>`}</div>
+      ${item(base, "Always")}${extras}</section>`;
+  });
+  return `<div class="hunts"><h3>${spent ? "Next floor · " : ""}Ossuary ${game.depth + Number(spent)} · Hunts</h3><p>${status}</p>
+    ${first ? "" : "<p>Each enemy drops its usual item. Mark it for a guaranteed relic copy, or roll for a copy or collectible.</p>"}
+    ${rows.join("")}</div>`;
+}
 let tab = "Relics";
 function inventory() {
   const tiles = game.bag
@@ -5687,21 +5990,22 @@ function inventory() {
           : game.rotation.includes(j)
             ? "✓"
             : "";
-      return `<button class="tile ${game.rotation.includes(j) ? "active" : ""}" data-id="${j}">${symbol(j)}${lootNames[j]}<small>${power(game, j)} power</small><em>${marker}</em></button>`;
+      return `<button class="tile ${game.rotation.includes(j) ? "active" : ""}" data-id="${j}">${symbol(j)}${lootNames[j]}${quality(j)}<small>${power(game, j)} power</small>${n > 1 ? `<span class="extra">×${n} · +${resonance(game, j).bonus} power</span>` : ""}<em>${marker}</em></button>`;
     })
     .join("");
   const items = game.bag
     .map((n, j) =>
       j < relics.length || !n
         ? ""
-        : `<div data-keepsake="${j}">${symbol(j)}<span>${lootNames[j]}</span>×${n}</div><p class="itemLore">${stories[j]}</p>`,
+        : `<div data-keepsake="${j}">${symbol(j)}<span>${lootNames[j]} ${quality(j)}</span>×${n}</div><p class="itemLore">${j === 4 ? "Key" : j === 5 || j === 6 ? "Material" : "Curiosity"} · ${stories[j]}</p>`,
     )
     .join("");
   const content = {
     Relics: `<div class="items">${tiles}</div><p class="note">Tap a relic to inspect or upgrade it. New finds stay in the bag until you equip them.</p>`,
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
+    Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? recordView() : "",
-    Guide: `<div class="guide"><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -5733,11 +6037,12 @@ function renderPage() {
 
   const home = i === -1;
   panel.classList.toggle("home", home);
-  const crumb = home
-    ? title
-    : trail.length
-      ? pageName(trail.at(-1).page)
-      : "Tithe Chapel";
+  const crumb =
+    home && !trail.length
+      ? title
+      : trail.length
+        ? pageName(trail.at(-1).page)
+        : "Tithe Chapel";
   let html = `<div class="row"><button class="crumb" data-nav="back">‹　${crumb}</button>
     <span class="stat">${game.gold} gold</span>
     <button class="close" aria-label="Close bag" data-nav="close">×</button></div>`;
@@ -5774,7 +6079,7 @@ function renderPage() {
       '<div class="hero">' +
       symbol(i) +
       "</div>" +
-      `<div class="traits">${relics[i][2].map((t) => "<span>" + t + "</span>").join("")}</div>`;
+      `<div class="traits">${quality(i)}${relics[i][2].map((t) => "<span>" + t + "</span>").join("")}</div>`;
     if (i < relics.length) {
       const price = cost(game, i);
 
@@ -5804,6 +6109,7 @@ function renderPage() {
         "</p>" +
         interactionMenu(i) +
         masteryPanel(i) +
+        copiesPanel(i) +
         '<p class="hint">' +
         upgradeHint(i) +
         '</p><button class="brass upgrade" data-nav="upgrade" ' +
@@ -5820,7 +6126,7 @@ function openBag(i = -1, index = 0, section = "Relics") {
   if (panel.hidden) {
     trail.length = 0;
     tab = section;
-  } else trail.push({ page: selected, scroll: panel.scrollTop });
+  } else trail.push({ page: selected, scroll: panel.scrollTop, tab });
   selected = i;
   if (i === -3) {
     draft = [...game.rotation];
@@ -5843,6 +6149,7 @@ function leave(close = false) {
   if (!close && trail.length) {
     const previous = trail.pop();
     selected = previous.page;
+    tab = previous.tab;
     ledger();
     panel.scrollTop = previous.scroll;
   } else {
@@ -5884,6 +6191,18 @@ panel.onclick = (e) => {
   update();
   if (b.dataset.tab) {
     tab = b.dataset.tab;
+    ledger();
+    return;
+  }
+  if (nav === "hunts") {
+    openBag(-1);
+    tab = "Hunts";
+    ledger();
+    panel.querySelector(".hunts").scrollIntoView({ block: "start" });
+    return;
+  }
+  if (b.dataset.hunt !== undefined) {
+    if (markHunt(game, Number(b.dataset.hunt))) save();
     ledger();
     return;
   }
@@ -6004,7 +6323,9 @@ function visualTick() {
 const findRemarks = {
   1: "“Still warm. Mine.”",
   2: "“Sounds expensive.”",
+  3: "“Debts are transferable.”",
   4: "“Another lock, then.”",
+  7: "“I’m a country now.”",
   5: "“Pocket-sized fortune.”",
   6: "“Better out than in.”",
   8: "“Every penny counts.”",
@@ -6018,24 +6339,28 @@ function showLootNotice(t, won, loot) {
   news.classList.toggle("haul", !!receipt);
   news.classList.toggle("discover", !!receipt && lastHaul.discovery);
   if (receipt) {
-    const { drop, bonus, coins, discovery } = lastHaul;
-    const title =
-      bonus != null
-        ? "Chapel cleared · Bell + key"
-        : (discovery ? "New · " : "") + lootNames[drop];
-    const action =
-      bonus != null
-        ? "Slot 4 unlocked"
-        : drop === 1 && discovery
+    const { drop, bonus, coins, discovery, duplicate } = lastHaul;
+    const firstBell = drop === 2 && discovery;
+    const title = firstBell
+      ? "Chapel cleared · Bell + key"
+      : (discovery ? "New · " : "") + lootNames[drop];
+    const other = bonus != null && !firstBell ? " + " + lootNames[bonus] : "";
+    const gain = duplicate ? resonance(game, drop) : null;
+    const grew = gain && gain.copies === (gain.tier * (gain.tier + 1)) / 2;
+    const action = firstBell
+      ? "Slot 4 + Hunts"
+      : gain
+        ? grew
+          ? "+3 power"
+          : gain.next - gain.copies + " to +3 power"
+        : drop === 1
           ? "Try Firebrand"
-          : drop < relics.length
-            ? "View relic"
-            : "View items";
+          : "Items";
     if (news.dataset.find !== String(drop)) {
       news.dataset.find = drop;
       news.innerHTML =
         symbol(drop) +
-        `<span><b>${title}</b>+${coins} gold · +20 XP · ${action} ›</span>`;
+        `<span><b>${title}${other}</b>${quality(drop)} · +${coins} gold · +20 XP · ${action} ›</span>`;
     }
     return true;
   }
@@ -6048,7 +6373,7 @@ function showLootNotice(t, won, loot) {
   else
     news.textContent =
       name +
-      (loot.bonus != null ? " + key" : "") +
+      (loot.bonus != null ? " + " + lootNames[loot.bonus] : "") +
       " · " +
       loot.coins +
       " gold";
