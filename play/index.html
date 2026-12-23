@@ -2571,6 +2571,54 @@ main:not(.open) #news.haul {
     font-size: 15px;
   }
 }
+
+/* Share the loot notice's reserved space, including on short phones. */
+main:not(.open) #news.combatCue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  text-align: left;
+  font: 17px/1.12 Label;
+  color: var(--cream);
+  border-color: #bd945b;
+  background: linear-gradient(105deg, #35242af5, #151017f5);
+}
+#news.combatCue i {
+  width: clamp(25px, 3vw, 36px);
+  flex: none;
+  image-rendering: pixelated;
+}
+#news.combatCue em {
+  color: var(--gold);
+  font: 16px Label;
+}
+#news.combatCue b {
+  display: block;
+  color: var(--gold);
+  font: 18px Title;
+}
+#conditions[data-status="burn"] {
+  color: #98edbe;
+}
+#conditions[data-status="fragments"] {
+  color: #ffda91;
+}
+#statusTip .snapshot {
+  color: var(--mint);
+  border-left: 2px solid;
+  padding-left: 10px;
+}
+@media (max-width: 420px), (max-height: 480px) {
+  main:not(.open) #news.combatCue {
+    font-size: 14px;
+    gap: 4px;
+    padding: 2px 6px;
+  }
+  #news.combatCue b {
+    font-size: 15px;
+  }
+}
 </style>
 
 <script type="module">
@@ -4273,6 +4321,7 @@ function show(index, combat = null) {
         entry > 0 || (!defeated && k >= 42 && k < 51),
       );
     } else ctx.drawImage(vermin(ratPose), rx - 80, ry - 94, 160, 112);
+    if (combat?.status) targetStatus(combat.status, rx + 33, enemyBar() + ry - 430);
     if (!defeated || damage < steps.length)
       hp(
         rx - 6,
@@ -4299,7 +4348,7 @@ function show(index, combat = null) {
       index - contact,
       "−" + combat.hit,
       "#ff977f",
-      "",
+      combat.guarded ? "HAUNTED −60%" : "",
       bossStrike,
     );
   }
@@ -4539,6 +4588,66 @@ export const interactions = [
   },
   { from: 0, to: 1, needs: "fragments", name: "Bone Ash", factor: 1.4 },
 ];
+export const comboFor = (effects, skill) =>
+  interactions.find((pair) => pair.to === skill && effects[pair.needs]);
+
+// Derive cues from the locked cast and its actual contact count. A killing
+// cast still gets credit for a combo, but cannot set up another enemy.
+export function combatCue(s, p, impact, struck) {
+  const effects =
+    (p.lost && struck) || impact.kill
+      ? {}
+      : impact.final
+        ? p.effects
+        : s.effects;
+  const status = effects.haunted
+    ? "haunted"
+    : effects.fragments
+      ? "fragments"
+      : effects.burn
+        ? "burn"
+        : "";
+  const pair = comboFor(s.effects, p.skill);
+  const next = following(s, p);
+  const setup = impact.final && comboFor(effects, next);
+  const cue = { effects, status };
+  if (p.lost) return cue;
+  const bonus = (r) => "+" + Math.round((r.factor - 1) * 100) + "%";
+  const result = impact.final ? p.damage + " dmg" : "";
+  const extra = p.heal ? " · +" + p.heal + " HP" : "";
+  if (pair) {
+    cue.icons = [pair.from, pair.to];
+    cue.title = pair.name + " · " + bonus(pair);
+    cue.line = !impact.final
+      ? shortName(pair.from) +
+        " → " +
+        shortName(pair.to) +
+        (pair.burns && !p.won ? " · Ignites" : "")
+      : result +
+        (effects.burn
+          ? " · Burn +" + effects.burn + " next"
+          : setup
+            ? " · Next " + setup.name
+            : "");
+  } else if (p.burn) {
+    cue.icons = [p.skill];
+    cue.title = shortName(p.skill) + " + Burn";
+    cue.line = impact.final
+      ? p.damage - p.burn + " + " + p.burn + " burn = " + result + extra
+      : "Burn adds " + p.burn + " damage once";
+  } else if (impact.final && status) {
+    cue.icons = setup ? [p.skill, next] : [p.skill];
+    cue.title =
+      (effects.haunted ? "Haunted" : "Fragments") + " · " + result + extra;
+    cue.line = setup
+      ? "Next · " + setup.name + " " + bonus(setup)
+      : effects.haunted
+        ? "Next hit −60% · Boosts Skull or Jar"
+        : "Follow with Jar for +40%";
+  }
+  return cue;
+}
+
 export const power = (s, i) =>
   24 +
   3 *
@@ -4563,9 +4672,7 @@ export function plan(s) {
   );
   const lost = s.injury + hit >= life(s);
   const bell = tagged(skill, "Haunt");
-  const combo = interactions.find(
-    (pair) => pair.to === skill && s.effects[pair.needs],
-  );
+  const combo = comboFor(s.effects, skill);
   const name = combo?.name ?? relics[skill][1];
   // A reproducible roll keeps forecasts, live play and offline outcomes identical.
   const count = s.casts.reduce((a, b) => a + b, 0) + 1;
@@ -5291,6 +5398,56 @@ function cleave(t) {
   }
   ctx.restore();
 }
+
+// Single, stationary sigil beside the target's life bar. Match the HUD colours.
+const sigils = {
+  haunted: [
+    "#d4b3ff",
+    [
+      "0011100",
+      "0111110",
+      "0101010",
+      "0111110",
+      "0111110",
+      "1101011",
+      "1000001",
+    ],
+  ],
+  fragments: [
+    "#ffda91",
+    [
+      "0000110",
+      "0000111",
+      "0001011",
+      "0011100",
+      "1101000",
+      "1110000",
+      "0110000",
+    ],
+  ],
+  burn: [
+    "#98edbe",
+    [
+      "0001000",
+      "0001100",
+      "0101110",
+      "0111110",
+      "1110111",
+      "1100011",
+      "0110110",
+    ],
+  ],
+};
+function targetStatus(status, x, y) {
+  const [color, rows] = sigils[status];
+  ctx.fillStyle = "#1a101c";
+  ctx.fillRect(x - 3, y - 3, 27, 27);
+  ctx.fillStyle = color;
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++)
+      if (row[i] === "1") ctx.fillRect(x + i * 3, y + j * 3, 3, 3);
+  });
+}
 // The floor, hand and sack follow the same clock on replay, resume and live play.
 export function scatter(t, start, end, floorY, height, duration) {
   const u = Math.min(1, Math.max(0, t / duration));
@@ -6005,7 +6162,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? recordView() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -6271,19 +6428,38 @@ statusTip.id = "statusTip";
 statusTip.setAttribute("aria-label", "Combat effects");
 document.body.append(statusTip);
 $("#conditions").onclick = () => {
+  const { status, spent } = $("#conditions").dataset;
   const burn = Number($("#conditions").dataset.burn);
   statusTip.innerHTML = `<form method="dialog" class="row"><h3>Combat effects</h3><button aria-label="Close effects">×</button></form>
-  <p><b>Haunted · Coffin Bell</b>The next enemy hit deals 60% less damage. Your next Skull deals double damage or your next Jar deals 80% more and applies Burn.</p>
-  <p><b>Burn · Bell → Jar</b>${burn ? `This burn adds ${burn} damage once.` : `At current power, Burn adds ${burnDamage(game, 1)} damage once.`} It triggers on your next cast. It uses 55% of Jar power, increased by 25% per Alchemy point.</p>
-  <p><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. This combo does not burn.</p>
+  <p data-effect="haunted"><b>Haunted · Coffin Bell</b>${spent === "true" ? "That hit dealt 60% less damage." : "The next enemy hit deals 60% less damage."} Your next Skull deals double damage or your next Jar deals 80% more and applies Burn.</p>
+  <p data-effect="burn"><b>Burn · Bell → Jar</b>${burn ? `This burn adds ${burn} damage once.` : `At current power, Burn adds ${burnDamage(game, 1)} damage once.`} It triggers on your next cast. It uses 55% of Jar power, increased by 25% per Alchemy point.</p>
+  <p data-effect="fragments"><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. This combo does not burn.</p>
   <small>Effects last one turn on the same enemy. Defeat or retreat clears them.</small>`;
+  if (status) {
+    const active = statusTip.querySelector('[data-effect="' + status + '"]');
+    active.querySelector("b").prepend("Active · ");
+    statusTip.querySelector("form").after(active);
+  }
+  if ($("#news").dataset.cue) {
+    const snapshot = document.createElement("p");
+    snapshot.className = "snapshot";
+    snapshot.textContent =
+      $("#foe").textContent +
+      " · " +
+      $("#news b").textContent +
+      " — " +
+      $("#news span span").textContent;
+    statusTip.querySelector("form").after(snapshot);
+  }
   statusTip.showModal();
+  statusTip.scrollTop = 0;
 };
 $("#bag").onclick = () => openBag();
 $("#skill").onclick = () => openBag(-3);
 $(".vitals").insertAdjacentHTML("beforeend", '<button id="profile"></button>');
 $("#profile").onclick = () => openBag(-2);
 $("#news").onclick = () => {
+  if ($("#news").dataset.cue) return $("#conditions").click();
   const id = $("#news").dataset.find;
   if (id !== undefined) {
     if (+id < relics.length) return openBag(+id);
@@ -6397,12 +6573,15 @@ function paint() {
     { ...p, wounds: game.wounds },
     p.skill ? [103] : hits,
   );
+  const cue = combatCue(game, p, impact, struck);
   const dealt = impact.total;
   const left = max(0, p.hp - game.wounds - dealt);
   const loot = haul(game);
   show(t, {
     ...p,
     impact,
+    status: cue.status,
+    guarded: game.effects.haunted,
     spawn: arrival,
     afterWin,
     ...loot,
@@ -6431,10 +6610,15 @@ function paint() {
       : roster[species][2] + " · " + p.hit + " dmg";
   $("#attack").classList.toggle("lethal", p.lost);
   $("#weak").textContent = "Weak to " + relics[p.weak][1];
-  const effects = t < 103 ? game.effects : left > 0 && !p.lost ? p.effects : {};
+  const effects = cue.effects;
+  $("#conditions").dataset.status = cue.status;
+  const spent = !!game.effects.haunted && struck && !impact.final && !p.lost;
+  $("#conditions").dataset.spent = spent;
   $("#conditions").dataset.burn = effects.burn || 0;
   $("#conditions").textContent = effects.haunted
-    ? "Haunted · −60% ?"
+    ? spent
+      ? "Haunted · Cast ?"
+      : "Haunted · −60% ?"
     : effects.fragments
       ? "Fragments ?"
       : effects.burn
@@ -6486,7 +6670,26 @@ function paint() {
         ? "Casting"
         : (remaining / 1000).toFixed(1) + "s";
   $("#cool").style.width = 100 - (remaining / duration(game)) * 100 + "%";
-  if (!showLootNotice(t, p.won, loot)) {
+  const news = $("#news");
+  const showingLoot = showLootNotice(t, p.won, loot);
+  const showCue =
+    !showingLoot &&
+    !game.paused &&
+    cue.icons &&
+    (struck || Date.now() >= until);
+  news.classList.toggle("combatCue", !!showCue);
+  if (showCue) {
+    const key = [cue.title, cue.line, ...cue.icons].join("/");
+    if (news.dataset.cue !== key) {
+      news.dataset.cue = key;
+      news.innerHTML =
+        cue.icons.map(symbol).join("<em>→</em>") +
+        "<span><b></b><span></span></span><em>?</em>";
+      news.querySelector("b").textContent = cue.title;
+      news.querySelector("span span").textContent = cue.line;
+    }
+  } else delete news.dataset.cue;
+  if (!showingLoot && !showCue) {
     $("#news").textContent = game.paused
       ? "Paused · Away progress is off"
       : Date.now() < until
