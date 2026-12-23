@@ -3895,24 +3895,31 @@ function show(index, combat = null) {
   const attack = ease((strike - 32) / 11) - ease((strike - 47) / 18);
   const recoil = ease((strike - 42) / 4) - ease((strike - 48) / 15);
   const damage = cast ? steps.filter((h) => index >= h).length : 0;
+  const impact = combat
+    ? (combat.impact ?? impactAt(index, combat, steps))
+    : null;
+  const bossStrike = combat?.id === 4;
   const [frame, dx, dy, turn, motion] = combat
     ? travel(k, combat)
     : [0, 0, 0, 0];
   const entry = combat && !combat.wounds ? 1 - ease(k / 9) : 0;
   const reset = combat && !defeated ? 1 - ease((k - 42) / 9) : 1;
-  const x = Math.round(487 + dx - 22 * recoil),
+  const x = Math.round(487 + dx - (bossStrike ? 34 : 22) * recoil),
     y = 422 + Math.round(dy);
   const rx = Math.round(
       790 -
         (gallery ? 258 - roster[species][3] * scale : 208) * attack +
         entry * 55 +
-        reset * (damage * 7 + 10 * ease((index - 112) / 8)),
+        (impact
+          ? impact.dx
+          : reset * (damage * 7 + 10 * ease((index - 112) / 8))),
     ),
-    ry = 422 - Math.round(entry * 16);
+    ry = 422 - Math.round(entry * 16) - (impact?.up ?? 0);
   ctx.imageSmoothingEnabled = hall === room;
   ctx.drawImage(hall, 0, 0, scene.width, scene.height);
   ctx.imageSmoothingEnabled = false;
   const lighting = combat ? chapelLight(index, combat) : null;
+  if (impact) lighting[1].dissolve = impact.dissolve;
   const { sprite, bag } = combat
     ? pose(frame, turn, motion)
     : pose(
@@ -3969,10 +3976,18 @@ function show(index, combat = null) {
     ctx.globalAlpha = defeated ? clamp((142 - index) / 12) : 1;
     if (combat && !combat.wounds) ctx.globalAlpha *= arrive(index);
     if (combat?.lost) ctx.globalAlpha *= 1 - ease((index - 170) / 22);
-    shadow(rx - 4, ry, gallery ? [42, 61, 49, 35, 37][species] : 64, 10, 0.85);
-    if (gallery)
+    shadow(
+      rx - 4,
+      ry + (impact?.up ?? 0),
+      gallery ? [42, 61, 49, 35, 37][species] : 64,
+      10,
+      0.85,
+    );
+    if (gallery) {
+      const legacyPose =
+        !defeated && k >= 35 ? (cast && k < 38 ? k : k % 8) : enemyK;
       drawCreature(
-        !defeated && k >= 35 ? (cast && k < 38 ? k : k % 8) : enemyK,
+        impact ? (impact.pose ?? (k >= 34 ? k % 8 : enemyK)) : legacyPose,
         rx,
         ry,
         combat
@@ -3985,17 +4000,13 @@ function show(index, combat = null) {
         lighting?.[1],
         entry > 0 || (!defeated && k >= 42 && k < 51),
       );
-    else ctx.drawImage(vermin(ratPose), rx - 80, ry - 94, 160, 112);
+    } else ctx.drawImage(vermin(ratPose), rx - 80, ry - 94, 160, 112);
     if (!defeated || damage < steps.length)
       hp(
         rx - 6,
         gallery ? enemyBar() + ry - 422 : 335,
         combat
-          ? clamp(
-              1 -
-                (combat.wounds + (combat.damage * damage) / steps.length) /
-                  combat.hp,
-            )
+          ? clamp(1 - (combat.wounds + impact.total) / combat.hp)
           : 1 - damage / 3,
         "#eb8460",
       );
@@ -4007,6 +4018,19 @@ function show(index, combat = null) {
     y - (gallery ? [23, 24, 36, 22, 44][species] : 28),
     false,
   );
+  if (combat) {
+    if (bossStrike) cleave(strike);
+    const contact = combat.afterWin && !combat.wounds ? 54 : 42;
+    combatText(
+      487,
+      287,
+      index - contact,
+      "−" + combat.hit,
+      "#ff977f",
+      "",
+      bossStrike,
+    );
+  }
   const age = (index - 81) / 24;
   if (!cast) return;
   if (fire && age >= 0) fireArc(age, sx, sy);
@@ -4081,12 +4105,13 @@ function show(index, combat = null) {
   steps.forEach((h, i) =>
     burst(index - h, 760 + i * 8, 394 + (i - 1) * 9, !fire),
   );
+  if (impact) impactFX(combat, impact, rx, ry);
   if (!defeated) return;
   const appear = combat ? 120 : 135;
   const collect = combat ? 153 : 176;
   if (index >= appear && index < collect) {
     const u = combat ? ease((index - 128) / 25) : ease((index - 148) / 28);
-    const originY = combat ? 370 : 405;
+    const originY = combat ? 309 : 405;
     const cx = 810 + (sx - 810) * u,
       cy =
         originY +
@@ -4708,6 +4733,152 @@ function charm(id, x, y) {
     40,
   );
 }
+// All timing derives from the current turn, so seeking and reloading need no event queue.
+export function impactAt(t, p, steps) {
+  const count = p.lost ? 0 : steps.filter((h) => t >= h).length;
+  const last = steps[steps.length - 1];
+  const age = count ? t - steps[count - 1] : -1;
+  const final = count === steps.length;
+  const kill = final && p.won;
+  const remaining = p.hp - p.wounds;
+  const over = kill && p.damage - remaining >= Math.ceil(p.hp / 2);
+  const weak = p.skill === p.weak;
+  const hold = p.crit && final ? 3 : 0;
+  const elapsed = Math.max(0, age - hold);
+  const seed = (p.hit + p.wounds + p.damage) % 3;
+  const force = 8 + seed * 2 + (weak ? 4 : 0) + (p.crit ? 7 : 0);
+  const kick = [0, 1, 0.55, 0.24, 0][Math.min(4, Math.floor(elapsed / 3))];
+  // Keep the large rat and armoured Watchman grounded. Slime spreads on landing.
+  const [distance, lift] = [
+    [44, 19],
+    [31, 8],
+    [40, 16],
+    [23, 5],
+    [27, 6],
+  ][p.id];
+  const pose = Math.floor(elapsed / 3);
+  const flight = Math.min(1, pose / 4);
+  const reach = distance + (over ? 20 : 0) + seed * 2;
+  return {
+    weak,
+    over,
+    age,
+    kill,
+    final,
+    // Excess damage belongs to the finisher. Never announce a kill mid-cast.
+    total: final
+      ? p.damage
+      : Math.floor((Math.min(p.damage, remaining) * count) / steps.length),
+    dx: kill
+      ? Math.round(reach * (1 - (1 - flight) ** 2))
+      : Math.round(force * kick),
+    up: kill
+      ? Math.round((lift + (over ? 7 : 0)) * 4 * flight * (1 - flight))
+      : 0,
+    // Map contacts to the authored hurt and collapse poses of each rig.
+    pose: kill
+      ? 37 + Math.min(5, pose)
+      : age >= 0 && pose < 3
+        ? [35, 37, 36][pose]
+        : null,
+    dissolve: over ? Math.min(1, Math.max(0, (t - last - hold - 8) / 12)) : 0,
+  };
+}
+
+// One running figure per cast, with the same whole points as the HUD.
+function combatText(x, y, age, value, color, label = "", large = false) {
+  if (age < 0 || age >= 23) return;
+  ctx.save();
+  ctx.globalAlpha = 1 - ease((age - 16) / 7);
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#1b1016";
+  ctx.fillStyle = color;
+  const baseline = Math.round(y - 24 * ease(age / 13));
+  function line(text, size, bottom, font) {
+    ctx.font = "900 " + size + "px " + font + ", serif";
+    ctx.lineWidth = 6;
+    ctx.strokeText(text, x, bottom);
+    ctx.fillText(text, x, bottom);
+  }
+  const compact = window.innerWidth < 700;
+  const size = (large ? 54 : 44) + (compact ? 10 : 0) + (age < 3 ? 6 : 0);
+  line(String(value), size, baseline, "Title");
+  if (label) line(label, compact ? 38 : 26, baseline - size + 3, "Label");
+  ctx.restore();
+}
+
+function impactFX(p, f, x, y) {
+  if (f.age < 0 || f.age >= 23) return;
+  const tag = [p.crit && "CRIT", f.weak && "WEAKNESS", f.over && "OVERKILL"]
+    .filter(Boolean)
+    .join(" · ");
+  const tint = p.crit ? "#ffca58" : f.weak ? "#9bf1d2" : "#fff1d3";
+  combatText(790, enemyBar() - 16, f.age, f.total, tint, tag, p.crit);
+  if (!f.final) return;
+  if (p.crit && f.age < 6) {
+    ctx.save();
+    ctx.globalAlpha = 1 - f.age / 6;
+    glow(x - 24, y - 34, 80, "#ffbd5caa");
+    for (let j = -12; j <= 12; j++) {
+      dot(x - 24 + 4 * j, y - 34 - j, "#ffe792", 2);
+      dot(x - 24 + j, y - 34 + 3 * j, "#fff6d4", 1);
+    }
+    ctx.restore();
+  }
+  if (!f.kill || f.age < 3) return;
+  // Flecks of fur, carapace, ooze or old bone. Heavier pieces fall back to the tiles.
+  const inks = ["#ce7940", "#985338", "#b06339", "#79b291", "#efd399"];
+  const t = f.age - 3;
+  ctx.save();
+  ctx.globalAlpha = 1 - ease((t - 12) / 8);
+  for (let i = 0; i < (f.over ? 25 : 8); i++) {
+    const a = i * 2.4 + p.id;
+    const vx = 2 + cos(a) * (f.over ? 5 : 3);
+    const px = 790 + vx * t,
+      py = Math.min(
+        422 + 5 * cos(a),
+        394 - (4 + sin(a) * 4) * t + 0.53 * t * t,
+      );
+    const w = 1 + (i % 3);
+    dot(px, py + 2, "#271922", w + 1, 2);
+    dot(px, py, i % 5 ? inks[p.id] : "#f1be72", w, 1 + (i % 2));
+  }
+  ctx.restore();
+}
+
+// A closing ring marks the target during the Watchman's wind-up.
+function cleave(t) {
+  if (t < 14 || t >= 50) return;
+  const u = ease((t - 14) / 28);
+  ctx.save();
+  ctx.globalAlpha = ease((t - 14) / 5) * (1 - ease((t - 42) / 8));
+  const r = 102 - 42 * u;
+  for (let j = 0; j < 100; j++) {
+    const a = (j * PI) / 50;
+    if (j % 25 < 21)
+      dot(
+        487 + r * cos(a),
+        422 + r * 0.24 * sin(a),
+        j % 25 < 4 ? "#ffdc99" : "#e06838",
+        3,
+        1,
+      );
+  }
+  if (t >= 39) {
+    for (let i = 0; i < 32; i++) {
+      const a = (t - 39) * 0.34 - i * 0.035;
+      dot(
+        618 - 126 * sin(a),
+        395 - 112 * cos(a),
+        i < 5 ? "#fff1b7" : "#ed9051",
+        4 - Math.floor(i / 10),
+        2,
+      );
+    }
+  }
+  ctx.restore();
+}
 // Low-resolution reflected light, composited through the actor alpha mask.
 const lightLayer = document.createElement("canvas");
 lightLayer.width = 128;
@@ -4729,6 +4900,13 @@ function illuminate(sprite, x, y, light) {
   lamp.fillRect(0, 0, 128, 80);
   lamp.globalAlpha = 1;
   lamp.globalCompositeOperation = "source-over";
+  if (light.dissolve) {
+    // Break the lit silhouette into native clusters, preserving cached sprites.
+    for (let row = 0; row < 70; row += 3)
+      for (let col = 0; col < 128; col += 3)
+        if ((row * 17 + col * 37) % 101 < 101 * light.dissolve)
+          lamp.clearRect(col, row, 3, 3);
+  }
   ctx.save();
   ctx.shadowBlur = 12 + light.flash * 9;
   ctx.shadowColor = light.flash > 0.15 ? light.color + "a0" : "#ffb87563";
@@ -5228,7 +5406,7 @@ function inventory() {
     Relics: `<div class="items">${tiles}</div><p class="note">Tap a relic to inspect or upgrade it. New finds stay in the bag until you equip them.</p>`,
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Record: tab === "Record" ? recordView() : "",
-    Guide: `<div class="guide"><h3>How combat works</h3><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right until you change them.</p><p>Run out of HP and you recover before retrying. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -5502,14 +5680,12 @@ function paint() {
       (struck ? p.hit : 0) +
       (t >= 103 && !p.lost ? p.heal : 0),
   );
-  const dealt = p.lost
-    ? 0
-    : p.skill !== 0
-      ? Number(t >= 103)
-      : hits.filter((h) => t >= h).length / 3;
-  const left = max(0, Math.ceil(p.hp - game.wounds - dealt * p.damage));
+  const impact = impactAt(t, { ...p, wounds: game.wounds }, p.skill ? [103] : hits);
+  const dealt = impact.total;
+  const left = max(0, p.hp - game.wounds - dealt);
   show(t, {
     ...p,
+    impact,
     spawn: arrival,
     afterWin,
     drop: game.wave === 4 && !game.bag[2] ? 2 : foes[game.wave].drop,
@@ -5629,7 +5805,7 @@ function paint() {
       (t < 103
         ? ""
         : " · " +
-          p.damage +
+          dealt +
           " damage" +
           (p.heal ? " · +" + p.heal + " HP" : ""));
   }
