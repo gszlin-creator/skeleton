@@ -2794,6 +2794,167 @@ main:not(.open) #news.combatCue {
   background: none;
   padding: 6px 0;
 }
+.planRoute,
+.planRoute span,
+.statLinks div,
+.checks,
+.batch,
+.commitBar .actions,
+.presets .actions,
+.duel div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 17px Label;
+}
+.planRoute {
+  flex-wrap: wrap;
+  margin-top: 6px;
+  color: var(--gold);
+}
+.planRoute span {
+  gap: 2px;
+}
+.planRoute i,
+.statLinks i {
+  width: 26px;
+}
+.planRoute small,
+.statLinks b {
+  margin-left: auto;
+}
+.duel,
+.presets article {
+  padding: 10px;
+  background: linear-gradient(110deg, #30272a, #211c21);
+  border: 1px solid #8e6c46;
+  margin: 8px 0;
+}
+.duel div,
+.checks {
+  justify-content: space-between;
+  margin: 4px 0;
+}
+.duel div:last-child,
+.attribute.changed > span,
+.statLinks b,
+.checks {
+  color: var(--mint);
+}
+.statLinks,
+.focusHelp,
+.presets {
+  font: 17px/1.25 Label;
+}
+.statLinks summary,
+.focusHelp {
+  color: #e8bd86;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.statLinks div {
+  border-top: 1px solid #634a4466;
+  padding: 6px 0;
+}
+.statLinks p,
+.presets p {
+  font: 16px/1.3 Label;
+  margin: 8px 0;
+}
+.editing .attribute {
+  grid-template-columns: minmax(0, 1fr) auto 40px minmax(34px, auto) 40px;
+  gap: 3px;
+  scroll-margin-block: 60px 145px;
+}
+.editing .attribute button {
+  padding: 0;
+  min-height: 40px;
+}
+.editing .attribute b {
+  font-size: 13px;
+}
+.editing .attribute div {
+  overflow-wrap: anywhere;
+}
+.commitBar {
+  position: sticky;
+  bottom: 0;
+  background: #211c22;
+  box-shadow: 0 -8px 12px #160f15bd;
+  padding: 6px 0;
+  border-top: 1px solid #997144;
+  margin-top: 10px;
+}
+.commitBar button,
+.presets button {
+  background: #37282a;
+  font: 17px Label;
+  color: #ffe5b3;
+  border: 1px solid #806046;
+  flex: 1;
+  padding: 5px 2px;
+  min-height: 36px;
+}
+.commitBar .checks button {
+  background: none;
+  border: 0;
+  flex: none;
+  min-height: 28px;
+  text-decoration: underline;
+}
+.commitBar [aria-pressed="true"],
+.commitBar [data-nav="commit"],
+.presets .actions button:last-child {
+  background: #edbc70;
+  color: #21161b;
+}
+.editing .character {
+  padding: 8px;
+}
+@media (max-height: 620px) {
+  .commitBar button {
+    min-height: 32px;
+    padding: 3px 1px;
+  }
+  .commitBar .checks {
+    margin: 0;
+  }
+  .commitBar {
+    padding: 4px 0;
+  }
+}
+main.chapel.open aside.editing {
+  padding-bottom: 0;
+}
+.editing .commitBar {
+  z-index: 2;
+  padding-bottom: max(5px, env(safe-area-inset-bottom));
+}
+.statLinks small {
+  display: block;
+  margin: 10px 0;
+}
+@media (max-height: 620px) {
+  .editing .character .xp,
+  .editing > h2 {
+    display: none;
+  }
+  .editing .character {
+    margin: 4px auto;
+  }
+  .editing .duel {
+    padding: 6px;
+    margin: 4px auto;
+  }
+}
+main.chapel.open aside.editing {
+  padding-top: 0;
+  scroll-padding-block: 54px 145px;
+  user-select: none;
+}
+.editing .attribute {
+  scroll-margin-block: 4px;
+}
 .binding {
   background:
     repeating-linear-gradient(110deg, #351b190a 0 2px, #190b1130 3px 5px),
@@ -4976,6 +5137,107 @@ export const attributes = [
 export const points = (s) =>
   2 * (level(s) - 1) - (s.pending ?? s.stats).reduce((a, b) => a + b, 0);
 export const cap = (i) => (i === 7 ? 5 : i === 4 ? 20 : Infinity);
+// Specialist points come from the same level rewards as core points.
+export const focusLimit = 20;
+export const usedFocus = (a) => a.slice(4).reduce((sum, n) => sum + n, 0);
+export const sheetOf = (s) => s.pending ?? s.stats;
+export function statRoom(s, a, i) {
+  return Math.min(
+    points({ ...s, pending: a }),
+    cap(i) - a[i],
+    i >= 4 ? focusLimit - usedFocus(a) : Infinity,
+  );
+}
+export function changeSheet(s, a, i, sign, step) {
+  if (
+    !Number.isInteger(i) ||
+    !attributes[i] ||
+    ![1, -1].includes(sign) ||
+    ![1, 5, 10, "half", Infinity].includes(step)
+  )
+    return a;
+  const available = sign < 0 ? a[i] : statRoom(s, a, i);
+  const n =
+    step === "half" ? Math.ceil(available / 2) : Math.min(step, available);
+  if (n <= 0) return a;
+  const next = a.slice();
+  next[i] += sign * n;
+  return next;
+}
+export function savedBuild(s) {
+  return {
+    stats: [...sheetOf(s)],
+    rotation: [...s.rotation],
+    openFirst: s.openFirst,
+  };
+}
+export function validBuild(s, b) {
+  return (
+    b &&
+    Array.isArray(b.stats) &&
+    b.stats.length === attributes.length &&
+    b.stats.every((n, i) => Number.isSafeInteger(n) && n >= 0 && n <= cap(i)) &&
+    points({ ...s, pending: b.stats }) >= 0 &&
+    usedFocus(b.stats) <= focusLimit &&
+    typeof b.openFirst === "boolean" &&
+    configure({ ...s }, b.rotation)
+  );
+}
+// Keep the current clock and committed attack intact. A new order follows the
+// rotation editor's restart rule, even if the same relic appears twice.
+export function equipBuild(s, b) {
+  if (!validBuild(s, b)) return false;
+  const changingOrder = b.rotation.join() !== s.rotation.join();
+  if (changingOrder) configure(s, b.rotation);
+  s.openFirst = b.openFirst;
+  const a = [...b.stats];
+  // A changed rotation can start before the wind-up locks. In that case
+  // its stats must start alongside it, never mix two builds in one cast.
+  if (s.elapsed && (!changingOrder || s.lock) && a.join() !== s.stats.join())
+    s.pending = a;
+  else {
+    s.stats = a;
+    delete s.pending;
+  }
+  delete s.focusRefund;
+  return true;
+}
+// Keep relative allocations using largest remainders. Only change the next
+// sheet when a round is running, so haste and locked damage remain valid.
+function restoreSheets(s) {
+  const a = sheetOf(s);
+  const used = usedFocus(a);
+  if (!Number.isSafeInteger(s.focusRefund) || s.focusRefund < 0)
+    delete s.focusRefund;
+  if (used > focusLimit) {
+    const scaled = a.slice(4).map((n) => (n * focusLimit) / used);
+    const trimmed = scaled.map(Math.floor);
+    const order = scaled
+      .map((n, i) => [n - trimmed[i], i])
+      .sort((a, b) => b[0] - a[0]);
+    const spare = focusLimit - trimmed.reduce((total, n) => total + n, 0);
+    for (const [, i] of order.slice(0, spare)) trimmed[i]++;
+    const next = [...a.slice(0, 4), ...trimmed];
+    if (s.elapsed) s.pending = next;
+    else {
+      s.stats = next;
+      delete s.pending;
+    }
+    s.focusRefund = used - focusLimit;
+  }
+  if (s.loadouts !== undefined)
+    s.loadouts = Array.from({ length: 3 }, (_, i) => {
+      const b = s.loadouts?.[i];
+      return validBuild(s, b)
+        ? savedBuild({
+            stats: b.stats,
+            rotation: b.rotation,
+            openFirst: b.openFirst,
+          })
+        : null;
+    });
+}
+
 export function assign(s, i, delta) {
   const stats = [...(s.pending ?? s.stats)];
   if (
@@ -4984,7 +5246,7 @@ export function assign(s, i, delta) {
     ![1, -1].includes(delta) ||
     stats[i] + delta < 0 ||
     stats[i] + delta > cap(i) ||
-    delta > points(s)
+    (delta > 0 && delta > statRoom(s, stats, i))
   )
     return false;
   stats[i] += delta;
@@ -5539,6 +5801,7 @@ export function restore(json, now) {
       )
         page.misses = 0;
   if (!validNotebook(s.book)) s.book = notebook(s);
+  restoreSheets(s);
   s.clock = Math.min(now, s.clock);
   return s;
 }
@@ -5587,7 +5850,7 @@ export function following(s, p = plan(s)) {
 
 // A controlled comparison from slot one. Advance casts for mastery and crit
 // timing, never look ahead at future loot or include future XP in the trial.
-export function chapelTrial(s, rotation, openFirst) {
+export function chapelTrial(s, rotation, openFirst, trace = null) {
   const copy = {
     ...s,
     openFirst,
@@ -5610,6 +5873,7 @@ export function chapelTrial(s, rotation, openFirst) {
     for (let turn = 1; turn <= 12; turn++) {
       const p = plan(copy);
       if (p.lost) return { rows, failed: copy.wave };
+      if (trace) trace.push(p);
       if (p.won) {
         rows.push({
           first,
@@ -6719,6 +6983,216 @@ function fieldBook() {
   Record the usual drop and relic from each creature to finish the survey. Curiosities are optional. After five unmarked misses, each miss raises your first-find chance by one percentage point up to +15. Marks pause it. Each creature tracks its own finds. Biggest hit counts one full cast including Burn and overkill. Fastest win counts the winning attempt in full rounds including collection. Time away counts too. Earlier saves retain kills and confirmed first drops. Other records start here. Loot is tracked separately for each creature.</details>
   ${recordView()}`;
 }
+// Neither the active rotation nor queued stats change while a page is open.
+let proposed,
+  batch = 1,
+  replacing = null,
+  sourceSlot = null;
+const steps = [1, 5, 10, "half", Infinity];
+const buildState = (b) => ({ ...game, ...b, pending: undefined });
+const buildEqual = (a, b) =>
+  a.stats.join() === b.stats.join() &&
+  a.rotation.join() === b.rotation.join() &&
+  a.openFirst === b.openFirst;
+function statRow([label, description, gain], i, values, view) {
+  const benefit = statBenefit(view, i),
+    a = view.stats;
+  const effect = benefit
+    ? `${benefit} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}`
+    : i === 5
+      ? "Needs crit rate"
+      : description + " · inactive";
+  return `<div class="attribute ${a[i] !== sheetOf(game)[i] ? "changed" : ""}" data-attribute="${i}">
+ <div>${label}<span>${effect}</span></div>
+ <b>${benefit ? values[i] : "—"}</b>
+ <button data-stat="${i}" data-delta="-1" aria-label="Reduce ${label}" ${!a[i] ? "disabled" : ""}>−</button>
+ <span>${a[i]}</span>
+ <button data-stat="${i}" data-delta="1" aria-label="Raise ${label}" ${statRoom(game, a, i) <= 0 ? "disabled" : ""}>+</button></div>`;
+}
+function buildRoute(b) {
+  return `<div class="planRoute">${b.rotation.map((i) => `<span>${symbol(i)}${shortName(i)}</span>`).join(" › ")}<small>${b.openFirst ? "Slot 1" : "Cycle"}</small></div>`;
+}
+function buildScore(b, trace) {
+  const view = buildState(b);
+  const t = chapelTrial(view, b.rotation, b.openFirst, trace);
+  if (!t.turns)
+    return (
+      (t.limit ? "12+ turns" : "Retreat") + " · " + roster[foes[t.failed].id][0]
+    );
+  return (
+    t.turns +
+    " turns · " +
+    Number(((t.turns * duration(view)) / 1000).toFixed(2)) +
+    "s · " +
+    t.lowest +
+    " HP"
+  );
+}
+function buildCompare(b, traces) {
+  const before = savedBuild(game);
+  return `<div class="duel"><small>5 fights · time · lowest HP left</small>
+ <div>Saved <b>${buildScore(before, traces[0])}</b></div>
+ <div>Draft <b>${buildScore(b, traces[1])}</b></div></div>`;
+}
+function linksToRelics(b, traces) {
+  const s = buildState(b),
+    before = buildState(savedBuild(game));
+  const diff = (f) => f(before) + " → " + f(s);
+  const ids = [...new Set(s.rotation)];
+  const pairs = interactions.filter((p) =>
+    s.rotation.some(
+      (i, j) =>
+        i === p.from && s.rotation[(j + 1) % s.rotation.length] === p.to,
+    ),
+  );
+  const lines = ids.map(
+    (i) =>
+      `<div>${symbol(i)}${shortName(i)} power <b>${diff((x) => power(x, i))}</b></div>`,
+  );
+  for (const i of ids)
+    if (tagged(i, "Healing"))
+      lines.push(
+        `<div>Heal up to <b>${diff((x) => Math.round(power(x, i) * 0.22 * (1 + x.stats[6] * 0.25)))}</b></div>`,
+      );
+  for (const p of pairs) {
+    lines.push(
+      `<div>${p.name} hit <b>${diff((x) => Math.round(power(x, p.to) * p.factor))}</b></div>`,
+    );
+    if (p.burns)
+      lines.push(
+        `<div>Burn next cast <b>${diff((x) => burnDamage(x, p.to))}</b></div>`,
+      );
+  }
+  return `<details class="statLinks"><summary>Relic effects · saved → draft</summary>
+ <small>During each trial · until win or stop</small>
+ ${[
+   ["Critical hits", (p) => Number(p.crit)],
+   ["Healing used", (p) => p.heal],
+   ["Burn damage", (p) => p.burn],
+   ["Shatter damage", (p) => p.shatter],
+ ]
+   .map(
+     ([label, value]) =>
+       `<div>${label}<b>${traces.map((hits) => hits.reduce((n, p) => n + value(p), 0)).join(" → ")}</b></div>`,
+   )
+   .join("")}
+ <small>Potential per cast · draft relics</small>
+ ${lines.join("")}<p>Both power columns use the displayed relics. Pairs need the same enemy to survive. Hits show base damage before weakness, Fire guard, crits or shatter. Crit boosts direct hits only. Burn needs another cast. Bell healing stops at full HP.</p>
+ <p>Trials start at slot 1 on this floor with the same mastery and critical rolls. They exclude future loot, XP and prior retreats.</p></details>`;
+}
+function sheetView() {
+  const a = proposed.stats,
+    view = buildState(proposed);
+  const values = [
+    "+" + 3 * a[0],
+    life(view),
+    2 * a[2],
+    "+" + 3 * a[3],
+    5 * a[4] + "%",
+    150 + 15 * a[5] + "%",
+    100 + 25 * a[6] + "%",
+    duration(view) / 1000 + "s",
+  ];
+  const traces = [[], []];
+  const rows = attributes.map((attr, i) => statRow(attr, i, values, view));
+  return `<section class="character"><div class="row"><small>Lv. ${level(game)} · ${game.xp % 50}/50 XP</small><b>${sourceSlot === null ? "Stat draft" : "Loadout " + (sourceSlot + 1)}</b></div>
+ <div class="xp"><b style="width:${(game.xp % 50) * 2}%"></b></div>
+ ${buildRoute(proposed)}</section>
+ ${game.focusRefund ? `<p class="hint">${game.focusRefund} points returned to you. Your previous specialities were scaled to fit 20 Focus.</p>` : ""}
+ ${buildCompare(proposed, traces)}${linksToRelics(proposed, traces)}
+ <small>Core · 2 points per level</small>${rows.slice(0, 4).join("")}
+ <div class="focusHelp"><small>Specialities · shared limit</small><br>Each point below also uses 1 Focus. You have 20 Focus across all four.</div>
+ ${rows.slice(4).join("")}
+ <p class="hint">Half rounds up. All uses the remaining room or removes the entire row. Stat edits start next turn during combat. A changed rotation and its stats start together on the next unlocked cast.</p>
+ <button class="link" data-nav="reset">Clear draft points</button>
+ <div class="commitBar">
+ <div class="batch">${steps.map((n, j) => `<button data-step="${j}" aria-pressed="${batch === n}">${["1", "5", "10", "Half", "All"][j]}</button>`).join("")}</div>
+ <div class="checks"><span>${points(view)} free · ${usedFocus(a)}/20 Focus</span><button data-nav="compare">Compare ↑</button></div>
+ <div class="actions"><button data-nav="undo" ${dirty() ? "" : "disabled"}>Revert</button><button data-nav="commit" ${dirty() ? "" : "disabled"}>${sourceSlot === null ? "Apply stats" : "Apply loadout"}</button></div></div>`;
+}
+function loadoutsView() {
+  const now = savedBuild(game);
+  const summary = (b) =>
+    b.stats
+      .map((n, i) => (n ? attributes[i][0] + " " + n : ""))
+      .filter(Boolean)
+      .join(" · ") || "No points assigned";
+  return `<section class="presets"><small>Current build</small>${buildRoute(now)}<p>${summary(now)}</p>
+ <p>Store your applied stats, order and opening rule. Preview before switching. New points stay free.</p>
+ ${[0, 1, 2]
+   .map((i) => {
+     const b = game.loadouts?.[i];
+     return `<article><small>Loadout ${i + 1}${b && buildEqual(b, now) ? " · Equipped" : ""}</small>
+ ${b ? buildRoute(b) + "<p>" + summary(b) + "</p>" : ""}
+ <div class="actions">${replacing === i ? `<button data-store="cancel">Cancel</button><button data-confirm="${i}">Replace slot ${i + 1}?</button>` : `<button data-store="${i}">${b ? "Replace…" : "Store current"}</button>${b ? `<button data-preview="${i}">Preview ›</button>` : ""}`}</div></article>`;
+   })
+   .join("")}</section>`;
+}
+function sheetAction(b, nav) {
+  const d = b.dataset;
+  if (nav === "loadouts") {
+    openBag(-5);
+    return true;
+  }
+  if (selected === -5) {
+    if (d.preview !== undefined) {
+      openBag(-2, Number(d.preview), "Loadouts");
+      return true;
+    }
+    if (d.store === undefined && d.confirm === undefined) return false;
+    const i = Number(d.confirm ?? d.store);
+    if (d.store === "cancel") replacing = null;
+    else if (game.loadouts?.[i] && replacing !== i) replacing = i;
+    else {
+      game.loadouts ??= [null, null, null];
+      game.loadouts[i] = savedBuild(game);
+      replacing = null;
+      save();
+    }
+    ledger();
+    return true;
+  }
+  if (selected !== -2) return false;
+  if (nav === "compare") {
+    const duel = panel.querySelector(".duel");
+    panel.scrollTop +=
+      duel.getBoundingClientRect().top -
+      panel.getBoundingClientRect().top -
+      panel.firstElementChild.offsetHeight -
+      8;
+    return true;
+  }
+  if (nav === "commit") {
+    if (equipBuild(game, proposed)) {
+      save();
+      paint();
+      leave();
+    }
+    return true;
+  }
+  if (nav === "undo") {
+    proposed = savedBuild(game);
+    sourceSlot = null;
+  } else if (nav === "reset") proposed.stats = Array(8).fill(0);
+  else if (d.step !== undefined) batch = steps[+d.step];
+  else if (d.stat !== undefined)
+    proposed.stats = changeSheet(
+      game,
+      proposed.stats,
+      +d.stat,
+      +d.delta,
+      batch,
+    );
+  else return false;
+  const scroll = panel.scrollTop;
+  ledger();
+  panel.scrollTop = scroll;
+  if (d.stat !== undefined)
+    panel
+      .querySelector(`[data-stat="${d.stat}"][data-delta="${d.delta}"]`)
+      .focus({ preventScroll: true });
+  return true;
+}
 cycle = false;
 document.title = "Underdeep · The Tithe Chapel";
 const $ = (q) => document.querySelector(q),
@@ -6826,56 +7300,26 @@ const newBell = () =>
   game.bag[2] && !game.casts[2] && !game.rotation.includes(2);
 let draft = [],
   opening = false;
-function statRow([label, description, gain], i, values, a) {
-  const benefit = statBenefit(game, i);
-  const effect = benefit
-    ? `${benefit} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}`
-    : i === 5
-      ? "Needs crit rate"
-      : description + " · inactive";
-  return `<div class="attribute" data-attribute="${i}">
- <div>${label}<span>${effect}</span></div>
- <b>${benefit ? values[i] : "—"}</b>
- <button data-stat="${i}" data-delta="-1" aria-label="Reduce ${label}" ${!a[i] ? "disabled" : ""}>−</button>
- <span>${a[i]}</span>
- <button data-stat="${i}" data-delta="1" aria-label="Raise ${label}" ${!points(game) || a[i] >= cap(i) ? "disabled" : ""}>+</button></div>`;
-}
-function sheetView() {
-  const a = game.pending ?? game.stats;
-  const preview = { ...game, stats: a };
-  const values = [
-    "+" + 3 * a[0],
-    life(preview),
-    2 * a[2],
-    "+" + 3 * a[3],
-    5 * a[4] + "%",
-    150 + 15 * a[5] + "%",
-    100 + 25 * a[6] + "%",
-    duration(preview) / 1000 + "s",
-  ];
-  return `<section class="character"><div class="row"><small>Merchant · Lv. ${level(game)}</small><b>${points(game)} points</b></div>
- <div class="xp"><b style="width:${(game.xp % 50) * 2}%"></b></div>
- <div class="row"><span>${game.xp % 50} / 50 XP</span><span>+2 points per level</span></div></section>
- ${attributes.map((attr, i) => statRow(attr, i, values, a)).join("")}
- <p class="hint">${game.pending ? "Changes take effect next turn. " : ""}Reassign freely with − and +. Bonuses follow the tags in your saved rotation. Inactive bonuses return when you equip a matching relic.</p>
- <button class="link" data-nav="reset">Refund all points</button>`;
-}
 const trail = [];
 let target = 0,
   discard = null;
 const pageName = (i) =>
-  i === -4
-    ? "Last haul"
-    : i === -1
-      ? "Bag"
-      : i === -2
-        ? "Stats"
-        : i === -3
-          ? "Rotation"
-          : lootNames[i];
+  i === -5
+    ? "Loadouts"
+    : i === -4
+      ? "Last haul"
+      : i === -1
+        ? "Bag"
+        : i === -2
+          ? "Stats"
+          : i === -3
+            ? "Rotation"
+            : lootNames[i];
 const orderChanged = () => draft.join() !== game.rotation.join();
 const dirty = () =>
-  selected === -3 && (orderChanged() || opening !== game.openFirst);
+  selected === -2
+    ? !buildEqual(proposed, savedBuild(game))
+    : selected === -3 && (orderChanged() || opening !== game.openFirst);
 function activeSequence() {
   return `<div class="equipped"><small>${game.paused ? "Paused" : game.lock?.restart ? "Next turn" : "Auto-cast"} · saved rotation</small><div>${game.rotation.map((id, j) => `<span class="${game.turn === j ? "current" : ""}">${symbol(id)}${shortName(id)}</span>`).join(" › ")} ↻</div></div>`;
 }
@@ -7116,7 +7560,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -7183,15 +7627,17 @@ function ledger() {
 function renderPage() {
   const i = selected;
   const title =
-    i === -4
-      ? "The haul"
-      : i === -2
-        ? "The Merchant"
-        : i === -3
-          ? "Skill rotation"
-          : i < 0
-            ? "Bottomless Bag"
-            : lootNames[i];
+    i === -5
+      ? "Loadouts"
+      : i === -4
+        ? "The haul"
+        : i === -2
+          ? "The Merchant"
+          : i === -3
+            ? "Skill rotation"
+            : i < 0
+              ? "Bottomless Bag"
+              : lootNames[i];
 
   const home = i === -1;
   panel.classList.toggle("home", home);
@@ -7204,12 +7650,17 @@ function renderPage() {
   let html = `<div class="row"><button class="crumb" data-nav="back">‹　${crumb}</button>
     <span class="stat">${game.gold} gold</span>
     <button class="close" aria-label="Close bag" data-nav="close">×</button></div>`;
-  panel.classList.toggle("receipt", i === -4);
+  panel.classList.toggle("receipt", i === -4 || i === -2 || i === -5);
+  panel.classList.toggle("editing", i === -2);
   if (!home) html += `<h2>${title}</h2>`;
   if (discard !== null) {
     panel.innerHTML =
       html +
-      '<h3>Discard unsaved changes?</h3><p class="hint">Your saved rotation will stay active.</p><button class="brass upgrade" data-nav="keep">Keep editing</button><button class="link" data-nav="discard">Discard changes</button>';
+      '<h3>Discard unsaved changes?</h3><p class="hint">Your saved build will stay active.</p><button class="brass upgrade" data-nav="keep">Keep editing</button><button class="link" data-nav="discard">Discard changes</button>';
+    return;
+  }
+  if (i === -5) {
+    panel.innerHTML = html + loadoutsView();
     return;
   }
   if (i === -4) {
@@ -7225,7 +7676,15 @@ function renderPage() {
       '<p class="hint" role="status">Rotation saved. Slot 1 starts next turn.</p>';
   const weakness = foes[game.wave].weak;
   if (home) {
-    if (tab !== "Record") html += dossier();
+    if (tab !== "Record")
+      html +=
+        dossier() +
+        '<button class="lastTrip" data-nav="loadouts">Loadouts · Stats &amp; rotation ›</button>';
+    if (game.focusRefund)
+      html +=
+        '<button class="lastTrip" data-nav="stats">' +
+        game.focusRefund +
+        " points refunded · Review Focus ›</button>";
     if (game.trip)
       html +=
         '<button class="lastTrip" data-nav="trip">Last haul · +' +
@@ -7301,6 +7760,16 @@ function openBag(i = -1, index = 0, section = "Relics") {
     tab = section;
   } else trail.push({ page: selected, scroll: panel.scrollTop, tab });
   selected = i;
+  if (i === -5) replacing = null;
+  if (i === -2) {
+    sourceSlot = section === "Loadouts" ? index : null;
+    proposed =
+      sourceSlot === null
+        ? savedBuild(game)
+        : savedBuild(game.loadouts[sourceSlot]);
+    batch = 1;
+    discard = null;
+  }
   if (i === -3) {
     draft = [...game.rotation];
     opening = game.openFirst;
@@ -7363,6 +7832,7 @@ panel.onclick = (e) => {
   if (!b) return;
   const { nav, id, slot: position, pick } = b.dataset;
   update();
+  if (sheetAction(b, nav)) return;
   if (nav === "trip") return openBag(-4);
   if (nav === "retry") {
     leaf = game.wave;
@@ -7491,12 +7961,6 @@ panel.onclick = (e) => {
       )
       ?.focus({ preventScroll: true });
     return;
-  }
-  if (b.dataset.stat !== undefined)
-    assign(game, +b.dataset.stat, +b.dataset.delta);
-  if (nav === "reset") {
-    if (game.elapsed) game.pending = Array(8).fill(0);
-    else game.stats.fill(0);
   }
   if (nav === "back") return back();
   if (nav === "close") return leave(true);
