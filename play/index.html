@@ -3035,6 +3035,26 @@ main.chapel.open aside.editing {
     margin: 4px 0;
   }
 }
+
+.tripHead, .pointGuide div {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font:16px Label;
+  padding:4px 0;
+}
+.tripHead strong, .pointGuide b {margin-right:auto;color:#e8bd86}
+.tripHead button {min-width:50px;min-height:40px;padding:3px 8px}
+.tripHead button[aria-pressed=true] {background:#edc380;color:#241921}
+.tripCompare table {width:100%;font:15px Label;text-align:right;border-collapse:collapse}
+.tripCompare th:first-child {text-align:left}
+.tripCompare th {font-weight:400;color:#e8bd86}
+.tripCompare td,.tripCompare th {padding:5px 0;border-bottom:1px solid #60433f}
+.tripCompare td,.pointGuide b {color:#82e2cd}
+.pointGuide b {margin:0 0 0 auto}
+.pointGuide summary {color:#e8bd86;cursor:pointer;font:17px Label;padding:9px 0}
+.pointGuide p,.tripCompare p {font:15px/1.25 Label;margin:6px 0}
+.tripCompare strong {display:block;color:#e8bd86;font:16px Label;margin-top:6px}
 .binding {
   background:
     repeating-linear-gradient(110deg, #351b190a 0 2px, #190b1130 3px 5px),
@@ -6219,6 +6239,73 @@ function validTrip(t) {
   );
 }
 
+// Simulate the real switch, including the remaining time on a committed cast.
+// A forecast may earn loot internally. Only aggregate figures leave the copy.
+export function tripForecast(s, build, hours) {
+  if (![1, 4].includes(hours)) throw RangeError("Unsupported trip length");
+  const copy = JSON.parse(JSON.stringify(s));
+  copy.paused = false;
+  if (build && !equipBuild(copy, build)) throw Error("Invalid forecast build");
+  returnFromTrip(copy, copy.clock + hours * 3600000);
+  const { clears, purses, losses, gold, xp } = copy.trip;
+  return {
+    clears,
+    purses,
+    retreats: losses.reduce((a, b) => a + b, 0),
+    gold,
+    xp,
+  };
+}
+
+export function armourAdvice(s) {
+  const def = s.stats[2],
+    capAt = Math.ceil(armourCap / 2.5);
+  const fullAt = Math.min(40, Math.ceil(life(s) / 20));
+  const tonic = tonicLimit(s);
+  if (def >= capAt && tonic === life(s))
+    return "Block and tonic capped · extra points add nothing at this HP";
+  if (def >= capAt)
+    return `Block capped · tonic only · +${tonic} HP max · full at ${fullAt}`;
+  return `Higher of 3 or 2.5% per pt · ${armourCap}% by ${capAt} · Phial +${tonic} HP max`;
+}
+
+// Isolate one stat at a time. Keep the rotation, mastery and crit stream fixed.
+export function pointOutlook(s) {
+  const trial = (view) => chapelTrial(view, view.rotation, view.openFirst);
+  const base = trial(s);
+  return attributes.map((_, i) => {
+    if (!statBenefit(s, i)) return "Inactive in this build";
+    const limit = Math.min(
+      cap(i) - s.stats[i],
+      i >= 4 ? focusLimit - usedFocus(s.stats) : Infinity,
+    );
+    if (!limit) return s.stats[i] === cap(i) ? "At maximum" : "Focus full";
+    if (
+      i === 2 &&
+      s.gauntlet &&
+      s.stats[i] >= Math.ceil(armourCap / 2.5) &&
+      tonicLimit(s) === life(s)
+    )
+      return "Capped at this HP";
+    for (let n = 1; n <= Math.min(5, limit); n++) {
+      const stats = [...s.stats];
+      stats[i] += n;
+      const view = { ...s, stats };
+      const t = trial(view);
+      const prefix = "+" + n + " · ";
+      if (!base.turns && t.turns) return prefix + "clears floor";
+      if (!base.turns && t.failed > base.failed) return prefix + "gets further";
+      if (!t.turns || !base.turns) continue;
+      const seconds =
+        (base.turns * duration(s) - t.turns * duration(view)) / 1000;
+      if (seconds > 0) return prefix + seconds + "s faster";
+      if (t.lowest > base.lowest && seconds === 0)
+        return prefix + (t.lowest - base.lowest) + " more HP";
+    }
+    return "No gain in +" + Math.min(5, limit);
+  });
+}
+
 // Hand-placed clusters on a 20px grid. The pickup, HUD and ledger share a sheet.
 const inks = {
   k: "#1c1320",
@@ -7183,12 +7270,49 @@ const buildEqual = (a, b) =>
   a.stats.join() === b.stats.join() &&
   a.rotation.join() === b.rotation.join() &&
   a.openFirst === b.openFirst;
+let tripHours = 0;
+function tripPanel(draft) {
+  const controls = [1, 4]
+    .map(
+      (h) =>
+        `<button data-hours="${h}" aria-pressed="${h === tripHours}">${h}h</button>`,
+    )
+    .join("");
+  const head = `<div class="tripHead"><strong>Idle forecast</strong>${controls}</div>`;
+  if (!tripHours) return head;
+  const options = draft
+    ? [["Draft", draft]]
+    : (game.loadouts ?? []).flatMap((b, i) =>
+        b ? [[`Slot ${i + 1}`, b]] : [],
+      );
+  const hard = game.gauntlet || game.nextGauntlet;
+  let current,
+    delta = "";
+  const rows = [["Current", null], ...options].map(([label, b]) => {
+    const t = tripForecast(game, b, tripHours);
+    if (!b) current = t;
+    else if (draft) {
+      const signed = (n) => (n > 0 ? "+" + n : String(n));
+      delta = `<strong>Draft · ${signed(t.gold - current.gold)} gold · ${signed(t.retreats - current.retreats)} retreats</strong>`;
+    }
+    return `<tr><th>${label}</th><td>${t.clears}</td>${hard ? "<td>" + t.purses + "</td>" : ""}<td>${t.retreats}</td><td>${t.gold}</td><td>${t.xp}</td></tr>`;
+  });
+  return (
+    head +
+    `<div class="tripCompare"><table><thead><tr><th>${tripHours}h</th><th>Floors</th>${hard ? "<th>Clean</th>" : ""}<th>Retreats</th><th>Gold</th><th>XP</th></tr></thead><tbody>${rows.join("")}</tbody></table>${delta}
+ <p>${routeName(game.gauntlet)} ${game.depth}${game.nextGauntlet !== game.gauntlet ? " → " + routeName(game.nextGauntlet) : ""} · From this fight with queued changes. No pauses or spending.${hard ? " Clean counts Gauntlet bonuses." : ""}</p></div>`
+  );
+}
+function pointGuide(s) {
+  const tips = pointOutlook(trialFloor(s));
+  return `<details class="pointGuide"><summary>Where will points help?</summary><p>This floor only · first gain from up to 5 extra points per stat. HP tracks the lowest finish.</p>${tips.map((v, i) => `<div>${attributes[i][0]}<b>${v}</b></div>`).join("")}</details>`;
+}
 function statRow([label, description, gain], i, values, view) {
   const benefit = statBenefit(view, i),
     a = view.stats;
   const effect =
     i === 2 && game.nextGauntlet
-      ? `Higher of 3 or 2.5% per pt · cap ${armourCap}% · Phial +${tonicLimit(view)} HP max`
+      ? armourAdvice(view)
       : benefit
         ? `${benefit} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}`
         : i === 5
@@ -7303,7 +7427,7 @@ function sheetView() {
  <div class="xp"><b style="width:${(game.xp % 50) * 2}%"></b></div>
  ${buildRoute(proposed)}</section>
  ${game.focusRefund ? `<p class="hint">${game.focusRefund} points returned to you. Your previous specialities were scaled to fit 20 Focus.</p>` : ""}
- ${buildCompare(proposed, traces)}${linksToRelics(proposed, traces)}
+ ${buildCompare(proposed, traces)}${tripPanel(proposed)}${pointGuide(view)}${linksToRelics(proposed, traces)}
  <small>Core · 2 points per level</small>${rows.slice(0, 4).join("")}
  <div class="focusHelp"><small>Specialities · shared limit</small><br>Each point below also uses 1 Focus. You have 20 Focus across all four.</div>
  ${rows.slice(4).join("")}
@@ -7322,7 +7446,7 @@ function loadoutsView() {
       .filter(Boolean)
       .join(" · ") || "No points assigned";
   return `<section class="presets"><small>Current build</small>${buildRoute(now)}<p>${summary(now)}</p>
- <p>Store your applied stats, order and opening rule. Preview before switching. New points stay free.</p>
+ <p>Store your applied stats, order and opening rule. Preview before switching. New points stay free.</p>${tripPanel()}
  ${[0, 1, 2]
    .map((i) => {
      const b = game.loadouts?.[i];
@@ -7334,6 +7458,11 @@ function loadoutsView() {
 }
 function sheetAction(b, nav) {
   const d = b.dataset;
+  if (d.hours && (selected === -2 || selected === -5)) {
+    tripHours = tripHours === +d.hours ? 0 : +d.hours;
+    ledger();
+    return true;
+  }
   if (nav === "loadouts") {
     openBag(-5);
     return true;
@@ -8026,6 +8155,7 @@ function renderPage() {
   panel.innerHTML = html;
 }
 function openBag(i = -1, index = 0, section = "Relics") {
+  tripHours = 0;
   if (panel.hidden) {
     trail.length = 0;
     tab = section;
