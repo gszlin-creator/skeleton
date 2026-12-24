@@ -2955,6 +2955,86 @@ main.chapel.open aside.editing {
 .editing .attribute {
   scroll-margin-block: 4px;
 }
+.chapel .pathLink,
+.purseLine {
+  color: var(--mint);
+}
+.circuits {
+  font: 17px/1.26 Label;
+}
+.journeyBanner {
+  border-block: 1px solid #936541;
+  background: linear-gradient(110deg, #432e29, #241e22);
+  padding: 10px 12px;
+}
+.journeyBanner b,
+.journeyBanner span,
+.circuits button[data-circuit] b {
+  display: block;
+  margin-top: 4px;
+}
+.journeyBanner b,
+.circuits button[data-circuit] b {
+  color: var(--mint);
+}
+.circuits p {
+  margin: 11px 0;
+}
+.circuits button[data-circuit] {
+  font: 17px Label;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: #251f23;
+  border: 1px solid #76563f;
+  color: #e8cfaf;
+}
+.circuits button[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: linear-gradient(120deg, #233d36, #1c2829);
+}
+.circuits button[data-circuit] span {
+  display: flex;
+  justify-content: space-between;
+  font: 23px Title;
+  margin-bottom: 6px;
+  color: #ffeece;
+}
+.circuits em {
+  font: 16px Label;
+  color: var(--gold);
+}
+.circuits button[aria-pressed="true"] em {
+  color: var(--mint);
+}
+#attack.charged {
+  color: #ff997d;
+}
+.circuits .tip {
+  color: var(--mint);
+}
+@media (max-height: 630px) {
+  .routePage .circuits,
+  .routePage .circuits button[data-circuit] {
+    font: 16px/1.1 Label;
+  }
+  .routePage .circuits button[data-circuit] span {
+    font-size: 20px;
+    margin: 0;
+  }
+  .routePage .journeyBanner,
+  .routePage .circuits button[data-circuit] {
+    padding: 5px 8px;
+  }
+  .routePage .circuits p {
+    margin: 7px 0;
+  }
+  .chapel aside.routePage h2 {
+    font-size: 22px;
+    margin: 4px 0;
+  }
+}
 .binding {
   background:
     repeating-linear-gradient(110deg, #351b190a 0 2px, #190b1130 3px 5px),
@@ -5105,6 +5185,10 @@ export function fresh(now) {
     elapsed: 0,
     paused: false,
     depth: 1,
+    gauntlet: false,
+    nextGauntlet: false,
+    broken: false,
+    purses: 0,
     wave: 0,
     injury: 0,
     wounds: 0,
@@ -5363,20 +5447,66 @@ export const hasGuard = (s, wave = s.wave) =>
 export const guardReduction = 60;
 // Learn only this opponent. The first defeat leaves a full-strength retry.
 export const readAttack = (s) => 10 * Math.max(0, s.setbacks - 1);
+export const purseGold = 40;
+// Route changes wait for a full circuit. An exit can also take effect on a
+// retreat, after that attempt has consumed both the attack and the bonus.
+export function selectRoute(s, hard) {
+  if (!s.bag[4] || typeof hard !== "boolean") return false;
+  s.nextGauntlet = hard;
+  if (
+    !s.wave &&
+    !s.wounds &&
+    !s.injury &&
+    !s.lock &&
+    !s.setbacks &&
+    s.gauntlet !== hard
+  ) {
+    s.gauntlet = hard;
+    s.turn = 0;
+  }
+  return true;
+}
+export function incoming(s) {
+  const base = foes[s.wave].hit + 3 * (s.depth - 1);
+  const multi = s.gauntlet && s.wave === 1;
+  const boss = s.gauntlet && s.wave === 4;
+  const heavy = boss && s.wounds > 0;
+  const strikes = multi ? 3 : 1;
+  const raw = Math.round(base * (multi ? 0.5 : heavy ? 2.2 : boss ? 0.6 : 1));
+  const block = s.gauntlet
+    ? Math.min(Math.floor(raw / 2), 3 * s.stats[2])
+    : 2 * s.stats[2];
+  const perHit = Math.max(
+    1,
+    Math.round(
+      (raw - block) * (s.effects.haunted ? 0.4 : 1) * (1 - readAttack(s) / 100),
+    ),
+  );
+  return {
+    hit: strikes * perHit,
+    strikes,
+    perHit,
+    heavy,
+    windup: boss && !heavy,
+  };
+}
+function tonicHealing(s, won, hit, heal) {
+  return won && s.gauntlet && s.wave === 2
+    ? Math.min(s.injury + hit - heal, 20 * s.stats[2])
+    : 0;
+}
+function carryInjury(s, p) {
+  return s.gauntlet && s.wave < foes.length - 1
+    ? s.injury + p.hit - p.heal - (p.tonic || 0)
+    : 0;
+}
 export function plan(s) {
   if (s.lock) return s.lock;
   const foe = foes[s.wave],
     skill = s.rotation[s.turn % s.rotation.length];
   const hp = foe.hp + Math.round((s.depth - 1) * foe.hp * 0.35);
-  const { haunted, burn = 0 } = s.effects;
-  const hit = Math.max(
-    1,
-    Math.round(
-      (foe.hit + 3 * (s.depth - 1) - 2 * s.stats[2]) *
-        (haunted ? 0.4 : 1) *
-        (1 - readAttack(s) / 100),
-    ),
-  );
+  const { burn = 0 } = s.effects;
+  const { hit } = incoming(s);
   const lost = s.injury + hit >= life(s);
   const bell = tagged(skill, "Haunt");
   const combo = comboFor(s.effects, skill);
@@ -5413,6 +5543,8 @@ export function plan(s) {
   if (bell) effects.haunted = true;
   if (tagged(skill, "Bones")) effects.fragments = true;
   if (combo?.burns) effects.burn = burnDamage(s, skill);
+  const won = !lost && s.wounds + damage >= hp;
+  const tonic = tonicHealing(s, won, hit, heal);
   return {
     skill,
     hp,
@@ -5426,7 +5558,8 @@ export function plan(s) {
     heal,
     burn,
     effects,
-    won: !lost && s.wounds + damage >= hp,
+    won,
+    tonic,
     id: foe.id,
     weak: foe.weak,
   };
@@ -5548,7 +5681,10 @@ export function haul(s) {
       (foes[s.wave].drop !== 4 || !!s.bag[2]),
     newSource: drop === table.curio && !lead.found,
     duplicate,
+    tonic: s.gauntlet && s.wave === 2 ? plan(s).tonic : 0,
     coins: 10 + s.wave * 3,
+    purse:
+      s.gauntlet && !s.broken && s.wave === foes.length - 1 ? purseGold : 0,
     discovery: !s.bag[drop],
   };
 }
@@ -5633,6 +5769,10 @@ function resolveRound(s) {
   }
   s.effects = result.lost || result.won ? {} : result.effects;
   if (result.lost) {
+    if (s.gauntlet) {
+      s.gauntlet = s.nextGauntlet;
+      s.broken = s.gauntlet;
+    }
     if (hasGuard(s)) s.guardLosses++;
     s.setbacks = Math.min(6, s.setbacks + 1);
     s.injury = s.wounds = 0;
@@ -5656,13 +5796,21 @@ function resolveRound(s) {
   s.bag[drop]++;
   if (bonus != null) s.bag[bonus]++;
   s.xp += 20;
-  s.gold += coins;
-  s.injury = s.wounds = 0;
+  s.gold += coins + prize.purse;
+  if (prize.purse) s.purses++;
+  s.injury = carryInjury(s, result);
+  s.wounds = 0;
   const names =
     lootNames[drop] + (bonus == null ? "" : " + " + lootNames[bonus]);
   s.summary = names + " · +" + coins + " gold · +20 XP";
   if (++s.wave === foes.length) {
-    s.summary = "Chapel cleared · " + s.summary;
+    s.summary =
+      (prize.purse
+        ? "Gauntlet · +" + prize.purse + " gold · "
+        : "Chapel cleared · ") + s.summary;
+    if (s.gauntlet !== s.nextGauntlet) s.turn = 0;
+    s.broken = false;
+    s.gauntlet = s.nextGauntlet;
     if (drop === 2 && s.bag[2] === 1) {
       s.summary = "Chapel cleared · Coffin Bell + slot 4 ›";
     }
@@ -5715,6 +5863,13 @@ export function restore(json, now) {
   if (s && s.openFirst === undefined) s.openFirst = false;
   if (s && s.guardLosses === undefined) s.guardLosses = 0;
   if (s && s.setbacks === undefined) s.setbacks = 0;
+  if (s && s.gauntlet === undefined)
+    Object.assign(s, {
+      gauntlet: false,
+      nextGauntlet: false,
+      broken: false,
+      purses: 0,
+    });
   if (s?.trip && !validTrip(s.trip)) delete s.trip;
   const validStats = (a) =>
     Array.isArray(a) &&
@@ -5733,6 +5888,11 @@ export function restore(json, now) {
     !s ||
     s.version !== 2 ||
     !validStats(s.stats) ||
+    !number(s.purses) ||
+    [s.gauntlet, s.nextGauntlet, s.broken].some(
+      (v) => typeof v !== "boolean",
+    ) ||
+    (s.broken && !s.gauntlet) ||
     (s.pending !== undefined && !validStats(s.pending)) ||
     !validEffects(s.effects) ||
     typeof s.paused !== "boolean" ||
@@ -5777,6 +5937,8 @@ export function restore(json, now) {
     if (
       s.elapsed < castTime(s) ||
       !number(s.lock.heal) ||
+      (s.lock.tonic ?? 0) !==
+        tonicHealing(s, s.lock.won, s.lock.hit, s.lock.heal) ||
       !validEffects(s.lock.effects) ||
       typeof s.lock.name !== "string" ||
       ![0, 1, 2].includes(s.lock.skill) ||
@@ -5829,8 +5991,11 @@ export function forecast(s, rotation, rank = -1, trace = null) {
         prevented: p.lost ? 0 : p.prevented || 0,
         damage: p.lost ? 0 : p.damage,
         heal: p.lost ? 0 : p.heal,
+        tonic: p.tonic || 0,
         enemy: Math.max(0, p.hp - copy.wounds - (p.lost ? 0 : p.damage)),
-        hp: p.lost ? 0 : life(copy) - copy.injury - p.hit + p.heal,
+        hp: p.lost
+          ? 0
+          : life(copy) - copy.injury - p.hit + p.heal + (p.tonic || 0),
       });
     if (p.lost) return 0;
     if (p.won) return turns;
@@ -5878,11 +6043,12 @@ export function chapelTrial(s, rotation, openFirst, trace = null) {
         rows.push({
           first,
           turns: turn,
-          hp: life(copy) - copy.injury - p.hit + p.heal,
+          hp: life(copy) - copy.injury - p.hit + p.heal + (p.tonic || 0),
         });
         copy.turn = nextSlot(copy, p);
         copy.casts[p.skill]++;
-        copy.injury = copy.wounds = 0;
+        copy.injury = carryInjury(copy, p);
+        copy.wounds = 0;
         copy.effects = {};
         break;
       }
@@ -5976,6 +6142,7 @@ export function returnFromTrip(s, now) {
     return false;
   }
   const before = {
+    purses: s.purses,
     gold: s.gold,
     xp: s.xp,
     depth: s.depth,
@@ -5991,6 +6158,7 @@ export function returnFromTrip(s, now) {
     depth: before.depth,
     clears: s.depth - before.depth,
     wins: (s.depth - before.depth) * foes.length + s.wave - before.wave,
+    purses: s.purses - before.purses,
     gold: s.gold - before.gold,
     xp: s.xp - before.xp,
     level: level(before),
@@ -6023,6 +6191,7 @@ function validTrip(t) {
       "level",
       "levels",
     ].every((k) => count(t[k])) &&
+    (t.purses === undefined || count(t.purses)) &&
     list(t.drops, lootNames.length) &&
     list(t.first, lootNames.length, (n) => typeof n === "boolean") &&
     list(t.mastery, relics.length) &&
@@ -6970,6 +7139,7 @@ function fieldBook() {
     <div class="scribble">${count || page.retreats ? `<s>${theory}</s> ${remark}` : theory}</div>
     <div class="tally"><div>Kills<b>${count}</b></div><div>Biggest hit<b>${page.best || "—"}</b></div><div>Fastest win<b>${page.fastest ? page.fastest / 1000 + "s" : "—"}</b></div></div>
     ${i === game.wave && game.book.retry ? marginTip(i, page) : ""}
+    ${game.gauntlet ? `<div class="advice">Gauntlet · ${tactics[i]}</div>` : ""}
     ${hasGuard(game, i) ? `<div class="advice">${guardRule}</div>` : ""}
     <div class="pockets"><b>Loot · ${page.finds.length}/3</b><span>${page.retreats} retreats</span></div>
     <ul>${finds}</ul>
@@ -6997,11 +7167,14 @@ const buildEqual = (a, b) =>
 function statRow([label, description, gain], i, values, view) {
   const benefit = statBenefit(view, i),
     a = view.stats;
-  const effect = benefit
-    ? `${benefit} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}`
-    : i === 5
-      ? "Needs crit rate"
-      : description + " · inactive";
+  const effect =
+    i === 2 && game.nextGauntlet
+      ? "Block 3 per hit · max 50% · Phial +20 HP"
+      : benefit
+        ? `${benefit} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}`
+        : i === 5
+          ? "Needs crit rate"
+          : description + " · inactive";
   return `<div class="attribute ${a[i] !== sheetOf(game)[i] ? "changed" : ""}" data-attribute="${i}">
  <div>${label}<span>${effect}</span></div>
  <b>${benefit ? values[i] : "—"}</b>
@@ -7012,8 +7185,19 @@ function statRow([label, description, gain], i, values, view) {
 function buildRoute(b) {
   return `<div class="planRoute">${b.rotation.map((i) => `<span>${symbol(i)}${shortName(i)}</span>`).join(" › ")}<small>${b.openFirst ? "Slot 1" : "Cycle"}</small></div>`;
 }
+const trialFloor = (s) => ({
+  ...s,
+  gauntlet: s.nextGauntlet,
+  depth:
+    s.depth +
+    Number(
+      s.gauntlet !== s.nextGauntlet ||
+        (trail.at(-1)?.page === -6 &&
+          (s.wave > 0 || !!s.lock || !!s.wounds || !!s.injury || !!s.setbacks)),
+    ),
+});
 function buildScore(b, trace) {
-  const view = buildState(b);
+  const view = trialFloor(buildState(b));
   const t = chapelTrial(view, b.rotation, b.openFirst, trace);
   if (!t.turns)
     return (
@@ -7030,7 +7214,7 @@ function buildScore(b, trace) {
 }
 function buildCompare(b, traces) {
   const before = savedBuild(game);
-  return `<div class="duel"><small>5 fights · time · lowest HP left</small>
+  return `<div class="duel"><small>${routeName(game.nextGauntlet)} ${trialFloor(game).depth} · lowest HP left</small>
  <div>Saved <b>${buildScore(before, traces[0])}</b></div>
  <div>Draft <b>${buildScore(b, traces[1])}</b></div></div>`;
 }
@@ -7068,6 +7252,7 @@ function linksToRelics(b, traces) {
  ${[
    ["Critical hits", (p) => Number(p.crit)],
    ["Healing used", (p) => p.heal],
+   ...(game.nextGauntlet ? [["Phial tonic", (p) => p.tonic]] : []),
    ["Burn damage", (p) => p.burn],
    ["Shatter damage", (p) => p.shatter],
  ]
@@ -7078,7 +7263,7 @@ function linksToRelics(b, traces) {
    .join("")}
  <small>Potential per cast · draft relics</small>
  ${lines.join("")}<p>Both power columns use the displayed relics. Pairs need the same enemy to survive. Hits show base damage before weakness, Fire guard, crits or shatter. Crit boosts direct hits only. Burn needs another cast. Bell healing stops at full HP.</p>
- <p>Trials start at slot 1 on this floor with the same mastery and critical rolls. They exclude future loot, XP and prior retreats.</p></details>`;
+ <p>Trials start at slot 1 ${game.nextGauntlet ? "with injuries carried between fights" : "with full healing after wins"} with the same mastery and critical rolls. They exclude future loot, XP and prior retreats.</p></details>`;
 }
 function sheetView() {
   const a = proposed.stats,
@@ -7086,7 +7271,7 @@ function sheetView() {
   const values = [
     "+" + 3 * a[0],
     life(view),
-    2 * a[2],
+    (game.nextGauntlet ? 3 : 2) * a[2],
     "+" + 3 * a[3],
     5 * a[4] + "%",
     150 + 15 * a[5] + "%",
@@ -7304,17 +7489,19 @@ const trail = [];
 let target = 0,
   discard = null;
 const pageName = (i) =>
-  i === -5
-    ? "Loadouts"
-    : i === -4
-      ? "Last haul"
-      : i === -1
-        ? "Bag"
-        : i === -2
-          ? "Stats"
-          : i === -3
-            ? "Rotation"
-            : lootNames[i];
+  i === -6
+    ? "Routes"
+    : i === -5
+      ? "Loadouts"
+      : i === -4
+        ? "Last haul"
+        : i === -1
+          ? "Bag"
+          : i === -2
+            ? "Stats"
+            : i === -3
+              ? "Rotation"
+              : lootNames[i];
 const orderChanged = () => draft.join() !== game.rotation.join();
 const dirty = () =>
   selected === -2
@@ -7323,11 +7510,63 @@ const dirty = () =>
 function activeSequence() {
   return `<div class="equipped"><small>${game.paused ? "Paused" : game.lock?.restart ? "Next turn" : "Auto-cast"} · saved rotation</small><div>${game.rotation.map((id, j) => `<span class="${game.turn === j ? "current" : ""}">${symbol(id)}${shortName(id)}</span>`).join(" › ")} ↻</div></div>`;
 }
+const routeName = (hard) => (hard ? "Gauntlet" : "Standard");
+const gauntletGuide =
+  "The Gauntlet unlocks with your first key. HP carries through five fights. Retreat restores HP and retries the same enemy, but costs the floor’s bonus. Win all five without retreating for " +
+  purseGold +
+  " extra gold. Completing the floor restores HP. XP and drop chances stay the same.";
+const defenceRule =
+  "Each Defence point blocks 3 damage per hit, up to half of each hit before Haunted and attack reading.";
+const tactics = [
+  "Start with full HP. Save enough for four more fights.",
+  "Spindle lands three hits together. Defence applies to each. Haunted weakens the entire volley.",
+  "Beat Phial to recover up to 20 HP per Defence point. The tonic cannot raise HP beyond your maximum.",
+  "Keep enough HP to survive the Watchman’s opener. Try Bell then Jar to heal and bypass Fire guard.",
+  "The Watchman opens with a light hit. Every later swing is a heavy cleave. Open with Bell to weaken the second attack, or finish him in one cast.",
+];
+function routeView() {
+  const now = game.gauntlet;
+  const queued = game.nextGauntlet !== now;
+  const available =
+    !game.wave && !game.wounds && !game.injury && !game.lock && !game.setbacks;
+  const floors = game.depth + Number(!available);
+  const intro = queued
+    ? "Queued · " +
+      routeName(game.nextGauntlet) +
+      (now ? " after retreat or clear" : " on floor " + floors)
+    : "Repeats until changed";
+  return `<section class="circuits"><div class="journeyBanner"><small>Ossuary ${game.depth} · ${routeName(now)} now</small>
+ <b>${intro}</b><span>${now ? (game.broken ? "Bonus lost this floor" : "No retreats · +" + purseGold + " gold at stake") : "Recover fully after every win"}</span></div>
+ <p>${available ? "Choose this floor" : "Choose the next floor"} · Saves on tap</p>
+ ${[false, true]
+   .map((hard) => {
+     const sim = { ...game, depth: floors, gauntlet: hard };
+     const t = chapelTrial(sim, game.rotation, game.openFirst);
+     const active = game.nextGauntlet === hard;
+     const result = t.turns
+       ? t.turns + " turns · " + t.lowest + " HP minimum"
+       : (t.limit ? "12+ turns at " : "Retreat at ") +
+         roster[foes[t.failed].id][0];
+     return `<button data-circuit="${Number(hard)}" aria-pressed="${active}">
+ <span>${routeName(hard)} <em>${active ? "✓ Selected" : "Choose ›"}</em></span>
+ ${hard ? "Carry injuries · +" + purseGold + " gold for no retreats" : "Heal after each win · Regular gold"}
+ <b>${result}</b></button>`;
+   })
+   .join("")}
+ <p class="tip">Try Bell → Jar for healing. Defence blocks each of Spindle’s three hits and restores HP after Phial.</p>
+ <p>Trial · Floor ${floors} with your saved build from slot 1. Uses current gear and pending stats. Excludes new XP, loot and earlier retreats.</p>
+ <div class="links"><button data-nav="stats">Test stats ›</button><button data-nav="edit">Edit rotation ›</button></div>
+ <h3>The Gauntlet</h3><p>${gauntletGuide}</p>
+ <p>${defenceRule}</p>
+ <p><b>Spindle</b> · ${tactics[1]}</p><p><b>Phial</b> · ${tactics[2]}</p><p><b>Watchman</b> · ${tactics[4]}</p>
+ <small>Perfect floors · ${game.purses}</small></section>`;
+}
+
 const guardRule =
   "After the first hit, Fire guard blocks 60% of plain Firebrand. Cast Skull or Bell before Jar to bypass it. Burn still deals full damage. Bone Ash adds shatter damage equal to 10% of enemy max HP. Two retreats break this enemy’s guard until you win.";
 function openerPicker(valid) {
   if (!game.bag[2]) return "";
-  const preview = valid ? chapelTrial(game, draft, opening) : null;
+  const preview = valid ? chapelTrial(trialFloor(game), draft, opening) : null;
   const options = [false, true]
     .map((mode) => {
       const label = mode ? "Start at slot 1" : "Keep cycling";
@@ -7335,7 +7574,7 @@ function openerPicker(valid) {
         ? null
         : mode === opening
           ? preview
-          : chapelTrial(game, draft, mode);
+          : chapelTrial(trialFloor(game), draft, mode);
       const score = !trial
         ? "Fill the gaps"
         : trial.turns
@@ -7346,12 +7585,12 @@ function openerPicker(valid) {
       return `<button data-opening="${Number(mode)}" aria-pressed="${mode === opening}">${label}<span>${score}</span></button>`;
     })
     .join("");
-  return `<div class="opener"><small>New enemy · 5 fights · lowest HP left</small><div>${options}</div>
+  return `<div class="opener"><small>New enemy · ${routeName(game.nextGauntlet)} · lowest HP left</small><div>${options}</div>
     ${
       !valid
         ? ""
         : `<details class="testRoute"><summary>Compare fights · ${opening ? "Slot 1" : "Cycling"}</summary>
-    <p>Five fresh enemies on this floor, starting at slot 1. Scores show total turns and the lowest HP left after a win. Includes pending stats and mastery gains. Excludes loot and XP.</p>
+    <p>Five fights from slot 1 on floor ${trialFloor(game).depth}. ${game.nextGauntlet ? "HP carries between fights." : "HP resets after each fight."} Scores show total turns and the lowest HP left after a win. Includes pending stats and mastery gains. Excludes loot and XP.</p>
     <table><thead><tr><th>Enemy</th><th>Opener</th><th>Turns</th><th>HP left</th></tr></thead>
     <tbody>${preview.rows.map((r, j) => `<tr><td>${roster[foes[j].id][0]}</td><td>${r.first + 1} · ${shortName(draft[r.first])}</td><td>${r.turns}</td><td>${r.hp}</td></tr>`).join("")}</tbody></table>
     ${preview.failed === undefined ? "" : `<p>${roster[foes[preview.failed].id][0]} · ${preview.limit ? "Unresolved after 12 turns" : "Retreat"}</p>`}
@@ -7369,7 +7608,7 @@ function breakdown() {
  ${dirty() ? `<p>Saved rotation · ${prediction(game.rotation)}</p>` : ""}
  <small>${dirty() ? "Proposed" : "Saved"} rotation · HP after each turn</small>
  <table><thead><tr><th>Action</th><th>You</th><th>${foe}</th></tr></thead><tbody>
- ${trace.map((r, j) => `<tr><td>${j + 1}. ${r.name}<span>−${r.hit} HP${r.heal ? " · +" + r.heal + " healed" : ""} · ${r.damage} damage dealt${r.prevented ? " · " + r.prevented + " blocked" : r.shatter ? " · includes " + r.shatter + " shatter" : ""}</span></td><td>${r.hp}</td><td>${r.enemy}</td></tr>`).join("")}
+ ${trace.map((r, j) => `<tr><td>${j + 1}. ${r.name}<span>−${r.hit} HP${r.heal ? " · +" + r.heal + " healed" : ""}${r.tonic ? " · Tonic +" + r.tonic + " HP" : ""} · ${r.damage} damage dealt${r.prevented ? " · " + r.prevented + " blocked" : r.shatter ? " · includes " + r.shatter + " shatter" : ""}</span></td><td>${r.hp}</td><td>${r.enemy}</td></tr>`).join("")}
  </tbody></table></details>`;
 }
 function editor() {
@@ -7560,7 +7799,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>Chapel routes</h3><p>${gauntletGuide} ${defenceRule}</p><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. From Ossuary 3, Knucklebone and the Watchman raise Fire guard. ${guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder chapel. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -7600,6 +7839,7 @@ function tripView() {
   return `<section class="trip">
  <small>${durationText} away${t.ms > idleLimit ? " · 4h credited (limit)" : ""} · ${t.turns} turns · In bag</small>
  <div class="haulStats"><span>Gold<b>+${t.gold}</b></span><span>XP<b>+${t.xp}</b></span><span>Victories<b>${t.wins}</b></span></div>
+ ${t.purses ? `<div class="purseLine">${t.purses} perfect · ${t.purses * purseGold} bonus gold included</div>` : ""}
  <div class="journey">Ossuary ${t.depth}${t.clears ? " → " + (t.depth + t.clears) : ""}　·　Lv. ${t.level}${t.levels ? " → " + (t.level + t.levels) + "　·　+" + 2 * t.levels + " pts" : ""}</div>
  ${gains.length ? find(gains[0]) : ""}
  <div class="setback">${count ? `<button data-read="${toughest}">${enemyName(toughest)} caused ` + (t.losses[toughest] === count ? "" : t.losses[toughest] + " of ") + count + " retreat" + (count === 1 ? "" : "s") + " ›</button>" : "No retreats"}</div>
@@ -7627,17 +7867,19 @@ function ledger() {
 function renderPage() {
   const i = selected;
   const title =
-    i === -5
-      ? "Loadouts"
-      : i === -4
-        ? "The haul"
-        : i === -2
-          ? "The Merchant"
-          : i === -3
-            ? "Skill rotation"
-            : i < 0
-              ? "Bottomless Bag"
-              : lootNames[i];
+    i === -6
+      ? "Chapel routes"
+      : i === -5
+        ? "Loadouts"
+        : i === -4
+          ? "The haul"
+          : i === -2
+            ? "The Merchant"
+            : i === -3
+              ? "Skill rotation"
+              : i < 0
+                ? "Bottomless Bag"
+                : lootNames[i];
 
   const home = i === -1;
   panel.classList.toggle("home", home);
@@ -7650,13 +7892,21 @@ function renderPage() {
   let html = `<div class="row"><button class="crumb" data-nav="back">‹　${crumb}</button>
     <span class="stat">${game.gold} gold</span>
     <button class="close" aria-label="Close bag" data-nav="close">×</button></div>`;
-  panel.classList.toggle("receipt", i === -4 || i === -2 || i === -5);
+  panel.classList.toggle(
+    "receipt",
+    i === -4 || i === -2 || i === -5 || i === -6,
+  );
+  panel.classList.toggle("routePage", i === -6);
   panel.classList.toggle("editing", i === -2);
   if (!home) html += `<h2>${title}</h2>`;
   if (discard !== null) {
     panel.innerHTML =
       html +
       '<h3>Discard unsaved changes?</h3><p class="hint">Your saved build will stay active.</p><button class="brass upgrade" data-nav="keep">Keep editing</button><button class="link" data-nav="discard">Discard changes</button>';
+    return;
+  }
+  if (i === -6) {
+    panel.innerHTML = html + routeView();
     return;
   }
   if (i === -5) {
@@ -7680,6 +7930,8 @@ function renderPage() {
       html +=
         dossier() +
         '<button class="lastTrip" data-nav="loadouts">Loadouts · Stats &amp; rotation ›</button>';
+    if (game.bag[4] && tab !== "Record")
+      html += `<button class="lastTrip pathLink" data-nav="routes">Routes · ${routeName(game.gauntlet)}${game.nextGauntlet !== game.gauntlet ? " → " + routeName(game.nextGauntlet) : game.gauntlet ? " · " + (game.broken ? "Bonus lost" : "+" + purseGold + " gold") : " · Try Gauntlet"} ›</button>`;
     if (game.focusRefund)
       html +=
         '<button class="lastTrip" data-nav="stats">' +
@@ -7832,6 +8084,15 @@ panel.onclick = (e) => {
   if (!b) return;
   const { nav, id, slot: position, pick } = b.dataset;
   update();
+  if (nav === "routes") return openBag(-6);
+  if (b.dataset.circuit !== undefined) {
+    if (selectRoute(game, b.dataset.circuit === "1")) {
+      save();
+      ledger();
+      paint();
+    }
+    return;
+  }
   if (sheetAction(b, nav)) return;
   if (nav === "trip") return openBag(-4);
   if (nav === "retry") {
@@ -8012,6 +8273,13 @@ $("#conditions").onclick = () => {
         "afterend",
         `<p><b>Fire guard · ${$("#foe").textContent}</b>${guardRule}</p>`,
       );
+  if (game.gauntlet)
+    statusTip
+      .querySelector("form")
+      .insertAdjacentHTML(
+        "afterend",
+        `<p><b>Gauntlet · ${game.broken ? "Bonus lost" : "+" + purseGold + " gold at stake"}</b>${tactics[game.wave]} ${defenceRule}</p>`,
+      );
   if (status) {
     const active = statusTip.querySelector('[data-effect="' + status + '"]');
     active.querySelector("b").prepend("Active · ");
@@ -8106,17 +8374,21 @@ function showLootNotice(t, won, loot) {
     const other = bonus != null && !firstBell ? " + " + lootNames[bonus] : "";
     const gain = duplicate ? resonance(game, drop) : null;
     const grew = gain && gain.copies === (gain.tier * (gain.tier + 1)) / 2;
-    const action = lastHaul.newSource
-      ? "New source"
-      : firstBell
-        ? "Slot 4 + Hunts"
-        : gain
-          ? grew
-            ? "+3 power"
-            : gain.next - gain.copies + " to +3 power"
-          : drop === 1
-            ? "Try Firebrand"
-            : "Items";
+    const action = lastHaul.tonic
+      ? "Tonic +" + lastHaul.tonic + " HP"
+      : lastHaul.purse
+        ? "Perfect +" + lastHaul.purse + "g"
+        : lastHaul.newSource
+          ? "New source"
+          : firstBell
+            ? "Slot 4 + Hunts"
+            : gain
+              ? grew
+                ? "+3 power"
+                : gain.next - gain.copies + " to +3 power"
+              : drop === 1
+                ? "Try Firebrand"
+                : "Items";
     if (news.dataset.find !== String(drop)) {
       news.dataset.find = drop;
       news.innerHTML =
@@ -8136,7 +8408,7 @@ function showLootNotice(t, won, loot) {
       name +
       (loot.bonus != null ? " + " + lootNames[loot.bonus] : "") +
       " · " +
-      loot.coins +
+      (loot.coins + loot.purse) +
       " gold";
   return true;
 }
@@ -8175,7 +8447,11 @@ function paint() {
   });
   scene.setAttribute("aria-label", "The merchant faces " + roster[species][0]);
   $(".location small").textContent =
-    "Ossuary " + game.depth + "　 /　 " + (game.wave + 1) + " of 5";
+    (game.gauntlet ? "Gauntlet " : "Ossuary ") +
+    game.depth +
+    "　 /　 " +
+    (game.wave + 1) +
+    " of 5";
   const boss = game.wave === foes.length - 1;
   const meter = $("#enemy .bar");
   $("#enemy").classList.toggle("boss", boss);
@@ -8188,11 +8464,19 @@ function paint() {
   meter.setAttribute("aria-valuemax", p.hp);
   meter.setAttribute("aria-valuenow", left);
   $("#enemyLife").style.width = (100 * left) / p.hp + "%";
+  const move = incoming(game);
   $("#attack").textContent = !left
     ? "Defeated"
     : struck
       ? "Hit · −" + p.hit + " HP"
-      : roster[species][2] + " · " + p.hit + " dmg";
+      : move.strikes === 3
+        ? "Flurry · 3 × " + move.perHit
+        : move.heavy
+          ? "Heavy · " + p.hit
+          : move.windup
+            ? "Wind-up · " + p.hit
+            : roster[species][2] + " · " + p.hit + " dmg";
+  $("#attack").classList.toggle("charged", !!left && !!move.heavy);
   $("#attack").classList.toggle("lethal", p.lost);
   const shield = hasGuard(game) && left > 0 && left < p.hp;
   $("#weak").textContent =
@@ -8203,6 +8487,18 @@ function paint() {
           ? "Guard bypassed"
           : "Fire guard · −60%"
         : "Weak to " + relics[p.weak][1];
+  if (game.gauntlet && left > 0) {
+    if (move.windup && !p.won && !p.lost)
+      $("#weak").textContent = "Next · heavy cleave";
+    else if (move.strikes === 3)
+      $("#weak").textContent = "Flurry · " + p.hit + " total";
+    else if (game.wave === 2)
+      $("#weak").textContent = "Tonic · up to " + 20 * game.stats[2] + " HP";
+    else if (!boss && !shield)
+      $("#weak").textContent = game.broken
+        ? "No bonus"
+        : "Clean · +" + purseGold + " gold";
+  }
   $("#weak").classList.toggle("guarded", shield);
   const effects = cue.effects;
   $("#conditions").dataset.status = cue.status;
@@ -8221,7 +8517,9 @@ function paint() {
           ? "Guard ?"
           : readAttack(game)
             ? "Read −" + readAttack(game) + "% ?"
-            : "Effects ?";
+            : game.gauntlet
+              ? "Gauntlet ?"
+              : "Effects ?";
   $("#profile").textContent = points(game)
     ? "Stats +" + points(game)
     : "Stats ›";
