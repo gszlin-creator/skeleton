@@ -1995,6 +1995,35 @@ aside .links [data-nav="edit"] {
 aside > .row:first-child {
   border-bottom: 1px solid #77573580;
 }
+
+.sequence.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.choices button {
+  overflow-wrap: anywhere;
+}
+
+#deck #skill > span:first-of-type > small {
+  display: block;
+  font-size: clamp(10px, 2.6vw, 12px);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#skill .bar {
+  position: relative;
+}
+#skill .bar b {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+#skill #windup {
+  background: var(--gold);
+}
+#skill[data-phase="Casting"] #wait {
+  color: var(--gold);
+}
 </style>
 <style>.chapel #enemy #foe {
   font-family: Title;
@@ -3073,6 +3102,25 @@ main.chapel.open aside.editing {
  .crossing img {height:clamp(32px,7vh,46px);object-fit:cover;object-position:50% 65%}
  .crossing button {margin:6px 0;padding-bottom:6px}
  .crossing strong {font-size:17px}
+}
+#statusTip section > small {
+  display: block;
+  margin-top: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#statusTip section p {
+  margin: 7px 0 13px;
+}
+#statusTip section b {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+#statusTip em {
+  color: var(--mint);
+  font: 16px Label;
 }
 .binding {
   background:
@@ -4811,6 +4859,8 @@ for (const [id, s] of Object.entries({
   light: "ffdc85",
   black: "20151e",
   pale: "edd6a7",
+  oil: "231a20 432626 62352a 96512a be783c e6a74b",
+  rope: "412328 644032 795541 ae8458 d29056 f5cd88",
   groove: "432f2a",
 }))
   mats[id] = s.split(" ").map((x) => parseInt(x, 16));
@@ -5050,15 +5100,21 @@ function drowned(id, k = 0, orbit = 0) {
       h = [0, y + 5, 14],
       d = (...v) => add(h, ...v);
     for (let s of sides) {
-      const boot = [s * 13, 4, 3 + s * 3];
+      const boot = [s * 12, 4, 3 + s * 3 + step * s * 2];
       B([s * 7, 23, 0], boot, 7, 5, "hide");
-      E(add(boot, 0, 0, 2), 6, 4, 10, "hide");
-      for (let i = 0; i < 3; i++) E(add(boot, 0, 3 + i * 4, -1), 6, 1.6, 6, "iron");
+      E(add(boot, 0, 0, 2), 5.3, 4, 9, "hide");
+      for (let i = 0; i < 3; i++) E(add(boot, 0, 3 + i * 4, -1), 5.7, 1.25, 6, i===2?"rope":"hide");
+      E(add(boot, 0, 2, 6), 4, 1.6, 4, "skin");
+      E(add(boot, 0, 4, 5), 1.6, 1.3, 1.4, "brass");
     }
     P();
     B([0, 15, 0], [0, y, 0], 14, 11, "hide");
-    for (let i = 0; i < 6; i++) E([0, 15 + i * 3, 2], 15 - i * 0.55, 2.6, 12, "iron");
+    for (let i = 0; i < 6; i++) E([0, 15 + i * 3, 2], 15 - i * 0.55, 2.4, 12, i%2?"sea":"slate");
     B([0, 9, 13], [0, 29, 12], 5, 6, "red");
+    for(const side of sides){
+      B([side*5,26,16],[side*4+trail,9,17],.85,.6,"brass");
+      E([side*3,12,18],.9,1,1,"rope");
+    }
     B([0, 12, 18], [0, 24, 18], 0.8, 0.8, "brass");
     for (let j of [17, 21]) B([-4, j, 18], [4, j, 18], 0.8, 0.8, "brass");
     P();
@@ -5086,17 +5142,36 @@ function drowned(id, k = 0, orbit = 0) {
       }
     E(h, 7, 8, 7, "black");
     for (let s of sides) {
-      E(d(s * 3, 1, 6), 1, 0.8, 1, "light");
+      E(d(s * 3, 1, 6), 1.3, 1, 1, "ice");
       B(d(s * 3, -3, 5), d(s * 2, -13 + s, 8), 3.6, 0.6, "stone");
     }
     B(d(0, 1, 6), d(0, -2, 9), 1.6, 1, "stone");
-    B(d(0, 5, 0), d(0, 14, -2), 16, 1, "skin");
+    // Strands trail the beard and break up the oilskin and reed brim.
+    for(let i=-2;i<=2;i++){
+      const end=d(i*2+trail,-13+Math.abs(i)*2,10);
+      B(d(i*2,-2,8),end,1.4,.35,i%2?"rope":"hide");
+    }
+    B(d(0, 5, 0), d(0, 14, -2), 16, 1, "oil");
+    for(let j=0;j<22;j++){
+      const a=2*PI*j/22;
+      const brim=d(16.5*S(a),5+S(a*3),16.5*C(a));
+      B(brim,d(5*S(a),12.8,-1+5*C(a)),.77,.5,j%3?"skin":"rope");
+      if(j%3===0)B(brim,add(brim,0,-2,0),.8,.4,"rope");
+    }
+    E(d(0,10,-1),9.7,1,9.7,"hide");
     B(d(0, 5, 0), d(0, 6, 0), 15.5, 15.5, "brass");
     P();
+    for(let j=0;j<5;j++){
+      const p=[9+j*2,y+1-j*2.4,14-.18*j];
+      E(p,1.5,1.3,1.6,j%2?"groove":"rope");
+    }
+    E([17,y-9,14],2.6,2.8,1.5,"groove");
+    E([17,y-9,15],1.5,1.9,1.5,"brass");
     const grip = [-15, y, 14],
       tip = [34, y + 19 + tilt, -10];
     B([-23, y - 3, 18], tip, 1.8, 1.8, "hide");
     B([18, y + 13, -2], tip, 3, 4.3, "skin");
+    for(let j=0;j<4;j++)E([19+3*j,y+13+j+tilt,-2-1.5*j],1.4,3.4,3,j===1?"brass":"hide");
     B([-15, y - 11, 3], grip, 5, 4, "hide");
     for (let j = 0; j < 4; j++) E(add(grip, j * 1.8 - 2, j * 0.6, 1), 1.2, 2.5, 2, "stone");
     const L = [31 + trail * 2, y + 3 + tilt, -8];
@@ -5106,11 +5181,28 @@ function drowned(id, k = 0, orbit = 0) {
       B(add(L, 0, 4 * s, 0), add(L, 0, 6 * s, 0), 5, 2, "brass");
       B(add(L, s * 3, -4, 2), add(L, s * 3, 4, 3), 0.7, 0.7, "hide");
     }
+    E(add(L,0,0,4),1.5,3.4,1,"core");
+    E(add(L,0,-7,0),1.4,1.7,1.4,"brass");
     lamp = view(L);
     P();
     const palm = [7 - reach * 15, y - 9 + reach * 2, 20 + 11 * reach];
-    B([14, y - 3, 3], [17 - reach * 11, y - 12, 9 + reach * 9], 6, 5, "red");
+    const elbow=[17-reach*11,y-12,9+reach*9];
+    B([14,y-3,3],elbow,5,4,"red");
+    for(let j=0;j<4;j++){
+      const a=[12+j*2.2,y+1-j,6+j*1.6];
+      const b=[15+j*3+trail,y-8-j*3,14-j];
+      B(a,b,3,1.2,j%2?"oil":"brass");
+      B(add(a,0,0,2.8),add(b,0,1,1.2),.9,.6,j%2?"groove":"rope");
+    }
     B([17 - reach * 11, y - 12, 9 + reach * 9], palm, 4.6, 3, "hide");
+    for(const u of [.48,.67,.8]){
+      const point=(t)=>elbow.map((v,i)=>v+(palm[i]-v)*t);
+      B(point(u),point(u+.055),4.3,4.3,u===.67?"rope":"skin");
+    }
+    for(const v of [.25,.43,.79]){
+      const p=elbow.map((x,i)=>x+(palm[i]-x)*v);
+      E(add(p,2.2,1.6,3.2),1.7,1.6,1.3,"brass");
+    }
     E(palm, 5, 2, 5, "stone");
     for (let j = -2; j <= 1; j++)
       B(add(palm, j * 2, 0, 2), add(palm, j * 2, 2, 7 - Math.abs(j)), 1.2, 0.85, "stone");
@@ -5250,7 +5342,7 @@ function show(index, combat = null) {
   const defeated = combat?.won ?? true;
   const bell = combat?.skill === 2,
     procession = combat?.name === "Funeral Procession";
-  const steps = fire || bell ? [103] : hits;
+  const steps = combat?.skill ? [103] : hits;
 
   current = index;
   if (typeof syncHUD === "function") syncHUD(index);
@@ -5303,7 +5395,6 @@ function show(index, combat = null) {
   ctx.drawImage(hall, 0, 0, scene.width, scene.height);
   ctx.imageSmoothingEnabled = false;
   const lighting = combat ? chapelLight(index, combat) : null;
-  if (combat?.id === 9) lockTide(index, combat);
   if (impact) lighting[1].dissolve = impact.dissolve;
   const { sprite, bag, hand } = combat
     ? pose(frame, turn, motion, defeated && k >= 39 && k < 60 ? k : 0)
@@ -5407,6 +5498,7 @@ function show(index, combat = null) {
       );
     ctx.restore();
   }
+  if (combat?.id === 9) lockTide(index, combat, x, rx, strike);
   burst(
     strike - 42,
     x + (riggedTrial ? 32 : 47),
@@ -5422,7 +5514,11 @@ function show(index, combat = null) {
       index - contact,
       "−" + combat.hit,
       "#ff977f",
-      combat.guarded ? "HAUNTED −60%" : "",
+      combat.absorbed
+        ? "SHIELD " + combat.absorbed
+        : combat.guarded
+          ? "HAUNTED −60%"
+          : "",
       bossStrike,
     );
   }
@@ -5430,8 +5526,9 @@ function show(index, combat = null) {
   if (!cast) return;
   if (fire && age >= 0) fireArc(age, sx, sy);
   if (combat) aftermath(index, combat, rx, ry);
+  if (combat) riverSpell(index, combat, sx, sy - 90, rx, ry);
   if (bell) knell(index - 81, sx, sy - 90);
-  if (!fire && !bell && age >= 0 && age < 1.53) {
+  if ((!combat || combat.skill === 0) && age >= 0 && age < 1.53) {
     const gate = x + 91;
     ctx.save();
     ctx.globalAlpha = clamp(age * 7) * clamp((1.53 - age) * 5);
@@ -5497,9 +5594,10 @@ function show(index, combat = null) {
     }
     ctx.restore();
   }
-  steps.forEach((h, i) =>
-    burst(index - h, 760 + i * 8, 394 + (i - 1) * 9, !fire),
-  );
+  if (!combat || combat.damage)
+    steps.forEach((h, i) =>
+      burst(index - h, 760 + i * 8, 394 + (i - 1) * 9, !fire),
+    );
   if (impact) impactFX(combat, impact, rx, ry);
   if (!defeated) return;
   if (combat) return drawHaul(index, combat, x, y, hand, sx, sy);
@@ -5563,6 +5661,11 @@ export const relics = [
   ["Ember Jar", "Firebrand", ["Magic", "Ignite"]],
   ["Coffin Bell", "Death Knell", ["Magic", "Healing", "Haunt"]],
 ];
+// Item ids 3–8 belong to keepsakes. Preserve existing inventory and rotation ids.
+relics[9] = ["Rusted Anchor", "Undertow", ["Physical", "Defence"]];
+relics[10] = ["Leeching Idol", "Blood Tithe", ["Magic", "Healing"]];
+relics[11] = ["Ferryman’s Lantern", "Soulwake", ["Spirit"]];
+export const riverGifts = [10, null, 9, null, 11];
 export const tagged = (id, tag) => relics[id][2].includes(tag);
 export const shortName = (id) => relics[id][0].split(" ").at(-1);
 export function statBenefit(s, index) {
@@ -5587,6 +5690,7 @@ export function statBenefit(s, index) {
           ? "Burn"
           : null;
   }
+  if (index === 2 && ids.includes(9)) return "Block & Anchor power";
   if (index === 5 && !(s.pending ?? s.stats)[4]) return null;
   return attributes[index][1];
 }
@@ -5600,6 +5704,7 @@ export const lootNames = [
   "Wolf Fang",
   "Blood Standard",
   "Grave Penny",
+  ...relics.slice(9).map((r) => r[0]),
 ];
 export function fresh(now) {
   const s = {
@@ -5768,14 +5873,42 @@ export function assign(s, i, delta) {
 }
 export const duration = (s) => roundMS - s.stats[7] * 125;
 export const castTime = (s) => duration(s) - 4625;
+// The last 18 visual ticks are the wind-up. Haste shortens waiting only.
+// A turn settles 4625 ms after release. The next cooldown spans that boundary.
+export function skillClock(s, retreat = false) {
+  const windup = 750;
+  const untilRelease = castTime(s) - s.elapsed;
+  if (retreat) return { phase: "Retreat", remaining: 0, fill: 0 };
+  if (untilRelease > 0 && untilRelease <= windup)
+    return {
+      phase: "Casting",
+      remaining: untilRelease,
+      fill: 1 - untilRelease / windup,
+    };
+  const period = duration(
+    untilRelease <= 0 && s.pending ? { stats: s.pending } : s,
+  );
+  const remaining = untilRelease + (untilRelease <= 0 ? period : 0) - windup;
+  return {
+    phase: "Cooldown",
+    remaining,
+    fill: 1 - remaining / (period - windup),
+  };
+}
 export const life = (s) => 100 + 5 * (level(s) - 1) + 10 * s.stats[1];
 export function mastery(s, i) {
-  const earned = Math.floor(s.casts[i] / 4);
-  return { level: earned + 1, bonus: earned * 2, progress: s.casts[i] % 4 };
+  const earned = Math.floor((s.casts[i] ?? 0) / 4);
+  return {
+    level: earned + 1,
+    bonus: earned * 2,
+    progress: (s.casts[i] ?? 0) % 4,
+  };
 }
 export const burnDamage = (s, i) =>
   Math.round(power(s, i) * 0.55 * (1 + s.stats[6] * 0.25));
 export const interactions = [
+  { from: 2, to: 9, needs: "haunted", name: "Ghost Chain", factor: 1.65 },
+  { from: 1, to: 10, needs: "burn", name: "Scalding Tithe", factor: 1 },
   { from: 2, to: 0, needs: "haunted", name: "Funeral Procession", factor: 2 },
   {
     from: 2,
@@ -5814,6 +5947,40 @@ export function combatCue(s, p, impact, struck) {
   const bonus = (r) => "+" + Math.round((r.factor - 1) * 100) + "%";
   const result = impact.final ? p.damage + " dmg" : "";
   const extra = p.heal ? " · +" + p.heal + " HP" : "";
+  if (!p.ward && (p.skill >= 9 || p.echo || p.absorbed)) {
+    const call = p.skill === 11;
+    cue.icons = pair
+      ? [pair.from, p.skill]
+      : p.echo
+        ? [11, p.skill]
+        : [p.skill];
+    cue.title =
+      p.name + (p.shell ? " · Shell −50%" : p.repeat ? " · Repeat −50%" : "");
+    cue.line =
+      [
+        impact.final && p.damage ? result : "",
+        call
+          ? p.won
+            ? "Foe defeated"
+            : p.effects.later
+              ? "Echo " + p.effects.echo + " then " + p.effects.later
+              : p.echo
+                ? "Spirit busy"
+                : "No hit to copy"
+          : "",
+        p.echo ? "Echo +" + p.echo : "",
+        p.spectral ? "Spirit +" + p.spectral : "",
+        p.heal ? "+" + p.heal + " HP" : "",
+        p.effects.shield && !p.won
+          ? "Shield " + p.effects.shield
+          : p.absorbed
+            ? "Blocked " + p.absorbed
+            : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") || (p.skill === 10 ? "Steal life" : "Attack + Defence");
+    return cue;
+  }
   if (p.ward) {
     cue.icons = [p.skill];
     cue.title = impact.final ? "Ward broken · " + result : "First floor · Ward";
@@ -5853,6 +6020,8 @@ export function combatCue(s, p, impact, struck) {
           : setup
             ? " · Next " + setup.name
             : "");
+    if (setup?.needs === "burn")
+      cue.line = "Next · " + setup.name + " · Burn +" + effects.burn;
     if (p.shatter && impact.final)
       cue.line =
         p.damage - p.shatter + " + " + p.shatter + " shatter = " + result;
@@ -5869,7 +6038,7 @@ export function combatCue(s, p, impact, struck) {
     cue.line = setup
       ? "Next · " + setup.name + " " + bonus(setup)
       : effects.haunted
-        ? "Next hit −60% · Boosts Skull or Jar"
+        ? "Next hit −60% · Haunted"
         : "Follow with Jar for +40%";
   }
   return cue;
@@ -5877,6 +6046,7 @@ export function combatCue(s, p, impact, struck) {
 
 export const power = (s, i) =>
   24 +
+  (i === 9 ? 2 * s.stats[2] : 0) +
   3 *
     (Number(tagged(i, "Physical")) * s.stats[0] +
       Number(tagged(i, "Magic")) * s.stats[3]) +
@@ -5966,7 +6136,7 @@ export function incoming(
     ),
   );
   return {
-    hit: strikes * perHit,
+    hit: Math.max(0, strikes * perHit - (s.effects.shield || 0)),
     strikes,
     perHit,
     heavy,
@@ -5983,13 +6153,19 @@ function carryInjury(s, p) {
     ? s.injury + p.hit - p.heal - (p.tonic || 0)
     : 0;
 }
+export const spiritShield = (s) => Math.round(power(s, 11) * 0.08);
+export const tithe = (s, hit, burn = 0) =>
+  Math.round((hit * 0.24 + burn * 0.5) * (1 + s.stats[6] * 0.25));
 export function plan(s, legacy = false, oldToll = false) {
   if (s.lock) return s.lock;
   const foe = enemies(s)[s.wave],
     skill = s.rotation[s.turn % s.rotation.length];
   const hp = foe.hp + Math.round((s.depth - 1) * foe.hp * 0.35);
   const { burn = 0 } = s.effects;
-  const { hit } = incoming(s, legacy, oldToll);
+  const { hit, strikes, perHit } = incoming(s, legacy, oldToll);
+  const absorbed = strikes * perHit - hit;
+  const { echo = 0, later = 0, record = 0, plain = 0 } = s.effects;
+  const lantern = skill === 11;
   const lost = s.injury + hit >= life(s);
   const bell = tagged(skill, "Haunt");
   const combo = comboFor(s.effects, skill);
@@ -5997,9 +6173,10 @@ export function plan(s, legacy = false, oldToll = false) {
   // A reproducible roll keeps forecasts, live play and offline outcomes identical.
   const count = s.casts.reduce((a, b) => a + b, 0) + 1;
   const crit =
+    !lantern &&
     (Math.imul(count, 2654435761) >>> 0) / 4294967296 < 0.05 * s.stats[4];
   const base = power(s, skill);
-  const multiplier = bell ? 0.25 : (combo?.factor ?? 1);
+  const multiplier = bell ? 0.25 : skill === 9 ? 1 : (combo?.factor ?? 1);
   const blocked =
     hasGuard(s) && s.wounds > 0 && tagged(skill, "Ignite") && !combo;
   const direct = (factor) =>
@@ -6011,10 +6188,11 @@ export function plan(s, legacy = false, oldToll = false) {
         (crit ? 1.5 + 0.15 * s.stats[5] : 1),
     );
   const shell = foe.id === 7 && tagged(skill, "Physical");
-  const repeat = foe.id === 8 && s.effects.last === skill;
+  const repeat = !lantern && foe.id === 8 && s.effects.last === skill;
   const drain = foe.id === 5 ? Math.min(s.wounds, Math.ceil(hit / 2)) : 0;
-  const dealt =
-    shell || repeat
+  const dealt = lantern
+    ? 0
+    : shell || repeat
       ? Math.max(1, direct(0.5))
       : direct(blocked ? 1 - guardReduction / 100 : 1);
   const prevented = blocked || shell || repeat ? direct(1) - dealt : 0;
@@ -6025,7 +6203,9 @@ export function plan(s, legacy = false, oldToll = false) {
       ? Math.round(hp * 0.1)
       : 0;
   // Give the Wisp and Ferryman one reply on the introductory floor only.
-  const total = burn + dealt + shatter;
+  const spectral =
+    skill === 9 && combo ? Math.round(dealt * (combo.factor - 1)) : 0;
+  const total = burn + dealt + shatter + spectral + echo;
   const ward =
     s.depth === 1 &&
     (foe.id === 8 || foe.id === 9) &&
@@ -6034,10 +6214,33 @@ export function plan(s, legacy = false, oldToll = false) {
     total > hp / 2;
   const damage = ward ? Math.floor(hp / 2) : total;
   const alchemy = 1 + s.stats[6] * 0.25;
-  const heal = tagged(skill, "Healing")
-    ? Math.min(s.injury + hit, Math.round(base * 0.22 * alchemy))
-    : 0;
+  const landed = Math.min(dealt, damage);
+  const stolen =
+    skill === 10 ? tithe(s, Math.min(landed, hp - s.wounds + drain), burn) : 0;
+  const heal =
+    skill === 10
+      ? Math.min(stolen, s.injury + hit)
+      : tagged(skill, "Healing")
+        ? Math.min(s.injury + hit, Math.round(base * 0.22 * alchemy))
+        : 0;
   const effects = {};
+  // Echoes remember only the direct component, after mitigation. Spend the
+  // combo once. A summon cannot capture itself or refresh an active pair.
+  if (s.bag[11] && landed) {
+    effects.record = landed;
+    effects.plain = Math.min(
+      landed,
+      Math.round(dealt / Math.max(1, multiplier)),
+    );
+  }
+  if (later) effects.echo = later;
+  if (lantern && record && !echo) {
+    effects.echo = Math.round(record * 0.6);
+    effects.later = Math.round(plain * 0.6);
+    effects.shield = spiritShield(s);
+  }
+  if (stolen > heal)
+    effects.shield = Math.min(stolen - heal, Math.ceil(life(s) * 0.15));
   if (foe.id === 6 || foe.id === 9)
     effects.pace =
       foe.id === 9 && (bell || ash)
@@ -6051,6 +6254,9 @@ export function plan(s, legacy = false, oldToll = false) {
   const tonic = tonicHealing(s, won, hit, heal, legacy);
   return {
     ...(s.gauntlet && !legacy ? { scaledArmour: true } : {}),
+    ...(echo ? { echo } : {}),
+    ...(spectral ? { spectral } : {}),
+    ...(absorbed ? { absorbed } : {}),
     skill,
     hp,
     hit,
@@ -6076,6 +6282,7 @@ export function configure(s, rotation) {
   if (
     !Array.isArray(rotation) ||
     !rotation.length ||
+    rotation.every((i) => i === 11) ||
     rotation.length > capacity(s) ||
     !rotation.every((i) => Number.isInteger(i) && !!relics[i] && s.bag[i])
   )
@@ -6101,7 +6308,7 @@ export const rarities = [
   ["Legendary", "#edbd68"],
   ["Mythic", "#ef8186"],
 ];
-export const tiers = [2, 1, 3, 4, 2, 1, 0, 5, 0];
+export const tiers = [2, 1, 3, 4, 2, 1, 0, 5, 0, 3, 2, 4];
 // One guaranteed item, plus at most one bonus after the first clear.
 export const hunts = [
   { base: 8, relic: 1, chance: 40, curio: 3, rare: 5 },
@@ -6111,7 +6318,7 @@ export const hunts = [
   { base: 4, relic: 2, chance: 20, curio: 3, rare: 10 },
 ];
 export function resonance(s, i) {
-  const copies = Math.max(0, s.bag[i] - 1);
+  const copies = Math.max(0, (s.bag[i] ?? 0) - 1);
   const tier = Math.floor((Math.sqrt(1 + 8 * copies) - 1) / 2);
   return { copies, tier, bonus: tier * 3, next: ((tier + 1) * (tier + 2)) / 2 };
 }
@@ -6177,8 +6384,10 @@ export function haul(s) {
     drop = extra ?? table.base;
     if (extra !== null) bonus = table.base;
   }
-  const duplicate = drop < relics.length && s.bag[drop] > 0;
+  const gift = s.dungeon ? riverGifts[s.wave] : null;
+  const duplicate = !!relics[drop] && s.bag[drop] > 0;
   return {
+    ...(gift && (!s.bag[gift] || s.depth % 5 === 0) ? { gift } : {}),
     drop,
     bonus,
     marked,
@@ -6232,7 +6441,7 @@ export function validNotebook(book) {
         count(p.misses) &&
         (p.best === 0
           ? p.skill === null
-          : count(p.skill) && p.skill < relics.length) &&
+          : count(p.skill) && !!relics[p.skill]) &&
         Array.isArray(p.finds) &&
         new Set(p.finds).size === p.finds.length &&
         p.finds.every((id) =>
@@ -6301,6 +6510,11 @@ function resolveRound(s) {
   s.setbacks = 0;
   const { drop, bonus, coins, marked } = prize;
   if (marked) s.markedDepth = s.depth;
+  if (prize.gift) {
+    for (const a of [s.bag, s.casts, s.ranks])
+      while (a.length < relics.length) a.push(0);
+    s.bag[prize.gift]++;
+  }
   s.bag[drop]++;
   if (bonus != null) s.bag[bonus]++;
   s.xp += 20;
@@ -6309,7 +6523,9 @@ function resolveRound(s) {
   s.injury = carryInjury(s, result);
   s.wounds = 0;
   const names =
-    lootNames[drop] + (bonus == null ? "" : " + " + lootNames[bonus]);
+    (prize.gift ? lootNames[prize.gift] + " + " : "") +
+    lootNames[drop] +
+    (bonus == null ? "" : " + " + lootNames[bonus]);
   s.summary = names + " · +" + coins + " gold · +20 XP";
   if (++s.wave === foes.length) {
     s.summary =
@@ -6390,11 +6606,13 @@ export function restore(json, now, checkingParked = false) {
     e &&
     typeof e === "object" &&
     Object.entries(e).every(([k, v]) =>
-      k === "last" || k === "pace"
-        ? [0, 1, 2].includes(v)
-        : k === "burn"
-          ? number(v)
-          : ["haunted", "fragments"].includes(k) && v === true,
+      k === "last"
+        ? number(v) && !!relics[v]
+        : k === "pace"
+          ? [0, 1, 2].includes(v)
+          : ["burn", "record", "plain", "echo", "later", "shield"].includes(k)
+            ? number(v)
+            : ["haunted", "fragments"].includes(k) && v === true,
     );
   if (
     !s ||
@@ -6430,7 +6648,11 @@ export function restore(json, now, checkingParked = false) {
     !s.depth ||
     s.clock > now + idleLimit ||
     ![s.bag, s.casts, s.ranks].every(
-      (a, i) => Array.isArray(a) && a.length === (i ? 3 : 9) && a.every(number),
+      (a, i) =>
+        Array.isArray(a) &&
+        a.length ===
+          (s.bag.length === relics.length ? relics.length : i ? 3 : 9) &&
+        a.every(number),
     ) ||
     !number(s.lootSeed) ||
     s.lootSeed > 0xffffffff ||
@@ -6461,11 +6683,12 @@ export function restore(json, now, checkingParked = false) {
         tonicHealing(atCast, s.lock.won, s.lock.hit, s.lock.heal, legacy) ||
       !validEffects(s.lock.effects) ||
       typeof s.lock.name !== "string" ||
-      ![0, 1, 2].includes(s.lock.skill) ||
+      !number(s.lock.skill) ||
+      !relics[s.lock.skill] ||
       !s.bag[s.lock.skill] ||
       (s.lock.drain ?? 0) !== (reference.drain ?? 0) ||
       !number(s.lock.damage) ||
-      !s.lock.damage ||
+      (!s.lock.damage && s.lock.skill !== 11) ||
       ["id", "weak", "hp", "hit", "lost"].some(
         (k) => s.lock[k] !== reference[k],
       ) ||
@@ -6521,7 +6744,16 @@ export function forecast(s, rotation, rank = -1, trace = null) {
     const p = plan(copy);
     if (trace)
       trace.push({
-        name: p.lost ? "Retreat" : p.name,
+        name: p.lost
+          ? "Retreat"
+          : p.name +
+            (p.echo ? " · +" + p.echo + " echo" : "") +
+            (p.skill === 11
+              ? p.effects.later
+                ? " · " + p.effects.echo + " / " + p.effects.later
+                : " · no summon"
+              : "") +
+            (p.absorbed ? " · blocked " + p.absorbed : ""),
         hit: p.hit,
         shatter: p.lost ? 0 : p.shatter || 0,
         prevented: p.lost ? 0 : p.prevented || 0,
@@ -6704,13 +6936,13 @@ export function returnFromTrip(s, now) {
     xp: s.xp - before.xp,
     level: level(before),
     levels: level(s) - level(before),
-    drops: s.bag.map((n, i) => n - before.bag[i]),
-    first: before.bag.map((n) => n === 0),
+    drops: s.bag.map((n, i) => n - (before.bag[i] ?? 0)),
+    first: s.bag.map((_, i) => !before.bag[i]),
     mastery: s.casts.map(
       (_, i) => mastery(s, i).bonus - mastery(before, i).bonus,
     ),
-    copies: s.casts.map(
-      (_, i) => resonance(s, i).bonus - resonance(before, i).bonus,
+    copies: s.casts.map((_, i) =>
+      relics[i] ? resonance(s, i).bonus - resonance(before, i).bonus : 0,
     ),
     losses: s.book.pages.map((p, i) => p.retreats - losses[i]),
   };
@@ -6733,10 +6965,10 @@ function validTrip(t) {
       "levels",
     ].every((k) => count(t[k])) &&
     (t.purses === undefined || count(t.purses)) &&
-    list(t.drops, lootNames.length) &&
-    list(t.first, lootNames.length, (n) => typeof n === "boolean") &&
-    list(t.mastery, relics.length) &&
-    list(t.copies, relics.length) &&
+    (list(t.drops, 9) || list(t.drops, lootNames.length)) &&
+    list(t.first, t.drops.length, (n) => typeof n === "boolean") &&
+    list(t.mastery, t.drops.length === 9 ? 3 : relics.length) &&
+    list(t.copies, t.drops.length === 9 ? 3 : relics.length) &&
     list(t.losses, foes.length)
   );
 }
@@ -6764,6 +6996,10 @@ export function armourAdvice(s) {
     capAt = Math.ceil(armourCap / 2.5);
   const fullAt = Math.min(40, Math.ceil(life(s) / 20));
   const tonic = tonicLimit(s);
+  if (def >= capAt && s.rotation.includes(9))
+    return (
+      "Block capped · +2 Anchor power per point · tonic +" + tonic + " HP max"
+    );
   if (def >= capAt && tonic === life(s))
     return "Block and tonic capped · extra points add nothing at this HP";
   if (def >= capAt)
@@ -6786,7 +7022,8 @@ export function pointOutlook(s) {
       i === 2 &&
       s.gauntlet &&
       s.stats[i] >= Math.ceil(armourCap / 2.5) &&
-      tonicLimit(s) === life(s)
+      tonicLimit(s) === life(s) &&
+      !s.rotation.includes(9)
     )
       return "Capped at this HP";
     for (let n = 1; n <= Math.min(5, limit); n++) {
@@ -7075,6 +7312,14 @@ document.documentElement.style.setProperty(
   "url(" + details.toDataURL() + ")",
 );
 function charm(id, x, y) {
+  if (id >= 9)
+    return ctx.drawImage(
+      riverTiles[id - 9],
+      Math.round(x) - 20,
+      Math.round(y) - 20,
+      40,
+      40,
+    );
   ctx.drawImage(
     sheet,
     (id % 3) * 20,
@@ -7087,6 +7332,111 @@ function charm(id, x, y) {
     40,
   );
 }
+
+// Riveted bronze and cold glass. Rasterise once for the ledger and pickups.
+function riverIcon(id) {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 94;
+  const g = tile.getContext("2d");
+  g.scale(2, 2);
+  g.translate(23, 23);
+  const metal = g.createLinearGradient(-14, -10, 16, 12);
+  [
+    "#442336",
+    "#a25d37",
+    "#ffe097",
+    "#975335",
+    "#522a27",
+    "#d49251",
+    "#412836",
+  ].forEach((c, i) => metal.addColorStop(i / 6, c));
+  const jewel = g.createRadialGradient(-3, 0, 0, 0, 1, 16);
+  (id === 10
+    ? ["#fff1a4", "#ed4e32", "#8b162a", "#290e20"]
+    : ["#effbdd", "#89e2c2", "#327c80", "#182637"]
+  ).forEach((c, i) => jewel.addColorStop(i / 3, c));
+  function plate(d, fill = metal, w = 1.4, ink = "#200f1b") {
+    const path = new Path2D(d);
+    g.lineJoin = "round";
+    g.lineWidth = w;
+    g.strokeStyle = ink;
+    g.fillStyle = fill;
+    g.stroke(path);
+    g.fill(path);
+  }
+  function stud(x, y, r, fill) {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.strokeStyle = "#28151b";
+    g.lineWidth = 1.2;
+    g.stroke();
+    g.fillStyle = fill;
+    g.fill();
+    g.fillStyle = "#ffefb3";
+    g.fillRect(x - r * 0.6, y - r * 0.68, 1.4, 1.4);
+  }
+  if (id === 9) {
+    g.rotate(0.48);
+    plate(
+      "M-3 -12L3 -12L3 12Q11 11 14 4L10 4L19 -5L21 8L18 6Q15 16 3 18L0 22L-3 18Q-15 16 -18 6L-21 8L-19 -5L-10 4L-14 4Q-11 11 -3 12Z",
+    );
+    plate("M-2 -5L0 -5L0 15L-2 12Z", "#de9254");
+    plate("M-12 -10H12V-5H-12Z");
+    stud(0, -16, 5.6, metal);
+    stud(0, -16, 2.4, "#2f2022");
+    stud(0, -7, 3.5, jewel);
+    for (let j = 0; j < 4; j++)
+      plate(
+        "M-4 " + (-4 + 3 * j) + "l8 2v2l-8 -2Z",
+        j === 2 ? "#438985" : "#bb7941",
+        0.9,
+      );
+  } else if (id === 10) {
+    plate(
+      "M0 -20L5 -15L14 -12L19 -18L17 0L12 6L12 13L0 22L-12 13L-12 6L-17 0L-19 -18L-14 -12L-5 -15Z",
+    );
+    plate("M0 -14L14 -7L12 3L0 19L-12 3L-14 -7Z", "#481527");
+    plate("M0 -9Q3 -2 8 3Q11 12 0 17Q-11 12 -8 3Z", jewel);
+    for (const sign of [-1, 1]) {
+      g.save();
+      g.scale(sign, 1);
+      plate("M2 -5L16 -12L12 -4L4 -2Z");
+      plate("M8 -1L13 -3L10 10Z", "#ebc084");
+      stud(9, -5, 2, "#fb8135");
+      g.restore();
+    }
+    stud(0, -13, 3.6, jewel);
+  } else {
+    stud(0, -16, 6, metal);
+    stud(0, -16, 4, "#291c23");
+    plate(
+      "M-16 -6L-6 -13H6L16 -6V-3L13 -2L10 14L14 17L10 20H-10L-14 17L-10 14L-13 -2L-16 -3Z",
+    );
+    plate("M-10 -3H10L7 13H-7Z", jewel);
+    plate(
+      "M0 10Q-6 9 -4 2L-2 4L2 -3Q0 1 4 4Q6 9 0 10Z",
+      "#edffe1",
+      1,
+      "#74dfbf",
+    );
+    plate("M-16 -7H16V-4H-16Z");
+    plate("M-12 13H12V16H-12Z");
+    for (const x of [-10, 10]) stud(x, -6, 1.7, "#eca853");
+    stud(0, -10, 3, jewel);
+  }
+  return tile;
+}
+const riverTiles = [9, 10, 11].map((id) => {
+  const tile = riverIcon(id);
+  document.documentElement.style.setProperty(
+    "--river" + id,
+    "url(" + tile.toDataURL() + ")",
+  );
+  const tiny = document.createElement("canvas");
+  tiny.width = tiny.height = 23;
+  tiny.getContext("2d").drawImage(tile, 0, 0, 23, 23);
+  return tiny;
+});
 // All timing derives from the current turn, so seeking and reloading need no event queue.
 export function impactAt(t, p, steps) {
   const count = p.lost ? 0 : steps.filter((h) => t >= h).length;
@@ -7130,14 +7480,16 @@ export function impactAt(t, p, steps) {
       : Math.floor((Math.min(p.damage, remaining) * count) / steps.length),
     dx: kill
       ? Math.round(reach * (1 - (1 - flight) ** 2))
-      : Math.round(force * kick),
+      : p.damage
+        ? Math.round(force * kick)
+        : 0,
     up: kill
       ? Math.round((lift + (over ? 7 : 0)) * 4 * flight * (1 - flight))
       : 0,
     // Map contacts to the authored hurt and collapse poses of each rig.
     pose: kill
       ? 37 + Math.min(5, pose)
-      : age >= 0 && pose < 3
+      : p.damage && age >= 0 && pose < 3
         ? [35, 37, 36][pose]
         : null,
     dissolve: over ? Math.min(1, Math.max(0, (t - last - hold - 8) / 12)) : 0,
@@ -7168,7 +7520,7 @@ function combatText(x, y, age, value, color, label = "", large = false) {
 }
 
 function impactFX(p, f, x, y) {
-  if (f.age < 0 || f.age >= 23) return;
+  if (!p.damage || f.age < 0 || f.age >= 23) return;
   const tag = [
     p.crit && "CRIT",
     p.ward ? "WARD" : p.prevented ? "GUARD" : f.weak && "WEAKNESS",
@@ -7347,6 +7699,15 @@ function drawHaul(t, loot, x, y, hand, sx, sy) {
       penny(px + (sx - px) * u, py + (sy - py) * u - 107 * sin(PI * u), take);
     }
   }
+  if (loot.gift && t < 165) {
+    const [gx, gy] = scatter(t - 117, 775, 586, 413, 88, 18);
+    const u = clamp((t - 146) / 19);
+    charm(
+      loot.gift,
+      gx + (sx - gx) * u,
+      gy + (sy - gy) * u - 128 * sin(u * PI),
+    );
+  }
   if (bonus != null && t < 160) {
     const [kx, ky] = scatter(t - 117, 794, 668, 413, 56, 18);
     const u = clamp((t - 145) / 15);
@@ -7495,11 +7856,13 @@ function chapelLight(t, combat) {
   }
   ctx.restore();
   const color =
-    combat.name === "Cremation"
-      ? "#55ff99"
-      : combat.skill === 1
-        ? "#ff9a48"
-        : "#72ffd9";
+    combat.skill === 10
+      ? "#ff6548"
+      : combat.name === "Cremation"
+        ? "#55ff99"
+        : combat.skill === 1
+          ? "#ff9a48"
+          : "#72ffd9";
   const pulse = (start, span) => clamp(1 - Math.abs(t - start) / span);
   const charge = combat.lost ? 0 : pulse(86, 18),
     impact = combat.lost ? 0 : pulse(combat.skill ? 103 : 108, 15);
@@ -7593,41 +7956,312 @@ function aftermath(t, p, x, y) {
   }
 }
 
-// The tide rises behind the combatants. Each visible soul adds one strike.
-function lockTide(t, c) {
-  const k = Math.floor(t / 3),
-    n = c.souls;
+// Reflect the current encounter at half resolution. The stepped shoreline
+// follows the stairs and moves after contact, even when the next turn is parked.
+const lockMirror = document.createElement("canvas");
+lockMirror.width = 640;
+lockMirror.height = 212;
+const reflection = lockMirror.getContext("2d");
+function lockTide(t, c, x, rx, strike) {
+  const k = floor(t / 2),
+    phase = (k * PI) / 48;
+  const change = ease((t - (c.skill ? 103 : 112)) / 38);
+  const level =
+    c.souls +
+    (c.lost || c.won ? -c.souls : (c.effects.pace || 0) - c.souls) * change;
+  const lip = 535 - 62 * level;
+  const shore = [];
+  const edge = (px) =>
+    2 *
+    Math.round(
+      (lip +
+        8 * sin(px * 0.021 + phase * 2) +
+        3 * sin(px * 0.062 - phase * 3) +
+        3 * sin(px * 0.12 + phase * 4) +
+        0.00013 * (px - 640) ** 2) /
+        2,
+    );
   ctx.save();
-  const water = 510 - n * 45;
-  const wash = ctx.createLinearGradient(0, water, 0, 660);
-  wash.addColorStop(0, "#54898236");
-  wash.addColorStop(1, "#17445399");
+  ctx.beginPath();
+  ctx.moveTo(0, 437);
+  for (let px = 0; px <= 1280; px += 6) {
+    const py = Math.max(edge(px), Math.floor(361 + Math.abs(px - 640) * 0.12));
+    shore.push([px, py]);
+    ctx.lineTo(px, py);
+    ctx.lineTo(px + 6, py);
+  }
+  ctx.lineTo(1280, 437);
+  ctx.lineTo(756, 720);
+  ctx.lineTo(529, 720);
+  ctx.lineTo(0, 437);
+  ctx.closePath();
+  // Only the central channel floods. Stone parapets stay above the surface.
+  ctx.clip();
+  reflection.drawImage(scene, 0, 0, 1280, 424, 0, 0, 640, 212);
+  const wash = ctx.createLinearGradient(0, lip - 6, 0, lip + 168);
+  wash.addColorStop(0, "#32767847");
+  wash.addColorStop(0.3, "#113942a8");
+  wash.addColorStop(1, "#091927e6");
   ctx.fillStyle = wash;
-  ctx.fillRect(0, water, 1280, 720 - water);
-  for (let i = 0; i < 60; i++)
+  ctx.fillRect(0, lip - 22, 1280, 320);
+  for (let y = 424; y < 700; y += 3) {
+    if (y < lip - 18) continue;
+    const j = y - 424;
+    const offset = Math.round(
+      5 * sin(j * 0.16 + phase * 2) + 7 * sin(j * 1.6 - phase * 3),
+    );
+    ctx.globalAlpha = 0.22;
+    ctx.drawImage(
+      lockMirror,
+      0,
+      Math.max(0, 210 - j * 0.75),
+      640,
+      1,
+      offset,
+      y,
+      1280,
+      3,
+    );
+    if (j < 89 && level > 1) {
+      ctx.globalAlpha = 0.27 * (level - 1) * (1 - j / 90);
+      ctx.drawImage(
+        lockMirror,
+        148,
+        209 - j * 0.64,
+        362,
+        1,
+        296 + offset,
+        y,
+        724,
+        3,
+      );
+    }
+  }
+  ctx.globalAlpha = 1;
+  for (const [px, py] of shore) {
+    const swell = sin(px * 0.11 + phase * 3) + sin(px * 0.03 - phase);
+    if (swell > -0.65) dot(px, py, swell > 1 ? "#b5dfcda8" : "#5caba688", 3, 1);
+    if (swell > 0.3) dot(px + 2, py + 4 + 2 * swell, "#96dac571", 2, 1);
+    if (swell > 0.85) dot(px, py + 8 + swell * 4, "#bae9cd80");
+  }
+  // Broken columns of lamplight below the gate, wall sconces and windlass.
+  for (const [cx, hue] of [
+    [214, "#83d8bc"],
+    [652, "#ffb95e"],
+    [964, "#efac55"],
+  ]) {
+    glow(cx, lip + 64, 110, hue + "2b");
+    for (let j = 0; j < 64; j++) {
+      const flicker = sin(j * 8 + phase * 3);
+      const px = cx + sin(j * 19 + phase * 2) * (12 + j * 0.78);
+      const py = lip + 12 + j * 2 + 4 * sin(j * 13 + phase);
+      if (flicker > -0.4)
+        dot(px, py, hue + (flicker > 0.7 ? "9c" : "48"), 3 + (j % 9), 1);
+    }
+  }
+  for (let i = 0; i < 170; i++) {
+    const px = (i * 173 + 7 * sin(phase * 3 + i)) % 1280;
+    const py = lip + ((i * 41) % 176) + 4 * sin(i * 7 + phase * 2);
+    dot(px, py, i % 3 ? "#90cfbf3d" : "#051b2f77", 2 + (i % 13), 1);
+  }
+  if (level > 1.5)
+    for (const cx of [x, rx]) {
+      for (let r = 0; r < 2; r++) {
+        const u = ((k + r * 16) % 32) / 32;
+        ctx.globalAlpha = (level - 1) * (1 - u);
+        for (let i = 0; i < 56; i++) {
+          const a = (i * PI) / 28;
+          if (sin(a) < 0 || sin(i * 17 + k * 0.2) < -0.5) continue;
+          dot(
+            cx + (34 + 50 * u) * cos(a),
+            422 + (6 + 15 * u) * sin(a),
+            "#ace0cf",
+            3,
+            1,
+          );
+        }
+      }
+    }
+  ctx.restore();
+  // Each soul arrives with the swell, takes a different arc, and fades on ebb.
+  for (let i = 0; i < 2; i++) {
+    const visible = clamp(level - i);
+    if (!visible) continue;
+    const a = ease((strike - 28 + i * 3) / 14) - ease((strike - 47) / 18);
+    const px = 892 + 86 * i - (354 + 100 * i) * a;
+    const py =
+      352 -
+      28 * i +
+      7 * sin(phase * 5 + i * 3) +
+      a * 40 +
+      68 * (1 - visible) -
+      i * 31 * sin(a * PI);
+    ctx.save();
+    ctx.globalAlpha = visible;
+    glow(px, py, 54, "#8ceaba8c");
+    for (let j = 0; j < 20; j++) {
+      const dx = sin(phase * 4 - j * 0.29) * j * 0.7;
+      dot(px - 10 + dx, py + j * 2, "#74cba49e", Math.ceil(11 - j * 0.5), 1);
+      dot(px - 8 + dx, py + j * 2, "#c4ebbd92", 2, 1);
+    }
+    for (let j = -7; j <= 7; j++) {
+      const w = Math.round(Math.sqrt(49 - j * j) * 1.48);
+      dot(px - w, py + j * 1.6, "#a6e2bc", w, 1);
+    }
+    dot(px - 7, py - 3, "#174248", 2, 3);
+    dot(px + 1, py - 3, "#174248", 2, 3);
+    dot(px - 4, py + 5, "#2e6262", 2, 2);
+    ctx.restore();
+  }
+}
+
+// A frayed hood, dark eye sockets and a broken wake. The same silhouette
+// rises on the call and crosses the enemy on each paid echo.
+function drownedSoul(x, y, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1.4, 1.4);
+  x = 0;
+  y = 0;
+  glow(x, y, 46, "#72ecd58a");
+  for (let j = 16; j >= 0; j--) {
+    const u = j / 16;
     dot(
-      (i * 137 + k * 2) % 1280,
-      water + ((i * 31) % 96) + 2 * sin(k / 3 + i),
-      "#88dbc455",
-      6 + (i % 11),
+      x - 10 - j * 3,
+      y - 7 + j + sin(j * 0.6 + t * 0.4) * j * 0.45,
+      "#3b777d",
+      Math.ceil(11 - 10 * u),
+      3,
+    );
+    dot(
+      x - 9 - j * 3,
+      y - 8 + j + sin(j * 0.6 + t * 0.4) * j * 0.45,
+      "#a4ebcd",
+      Math.ceil(8 - 7 * u),
       1,
     );
-  for (let i = 0; i < n; i++) {
-    const a = ease((t - 30) / 12) - ease((t - 47) / 18);
-    const x = 880 + 94 * i - (346 + 94 * i) * a,
-      y = 349 - 30 * i + 9 * sin(k * 0.38 + i * 3) + a * 46;
-    glow(x, y, 40, "#87e8c888");
-    for (let j = 0; j < 13; j++)
+  }
+  const hood = [
+    "    ttttt  ",
+    "  ttaaaaatt",
+    " taaddddddt",
+    "taadddyyydt",
+    "taadyyyyyyd",
+    "taadyddyydy",
+    "taadwddyydw",
+    "aaddyyyyyyy",
+    "aadddydydy ",
+    "adddaaaa   ",
+    "taaaatt    ",
+  ];
+  const pal = {
+    t: "#b4f2d8",
+    a: "#467c83",
+    d: "#183443",
+    y: "#88cbb5",
+    w: "#fff4be",
+  };
+  hood.forEach((row, j) =>
+    [...row].forEach((c, i) => {
+      if (pal[c]) dot(x + (i - 4) * scale, y + (j - 9) * scale, pal[c]);
+    }),
+  );
+  ctx.restore();
+}
+
+function riverSpell(t, p, x, y, rx, ry) {
+  if (t < 81 || t >= 134 || (!p.echo && p.skill < 9)) return;
+  const age = t - 81,
+    u = clamp(age / 22),
+    end = clamp((134 - t) / 10);
+  ctx.save();
+  ctx.globalAlpha = end * clamp(age / 4);
+  if (p.skill >= 9) {
+    const hue = p.skill === 10 ? "#ff543a" : "#73dfd0";
+    glow(x, y, 51, hue + "85");
+    if (p.skill !== 9) charm(p.skill, x, y - 6 * sin(u * PI));
+  }
+  if (p.skill === 9) {
+    // The chain pays out slowly, snaps taut on contact, then sinks.
+    const f = u * u,
+      ax = x + (765 - x) * f,
+      ay = y + (385 - y) * f - 46 * sin(u * PI) + max(0, age - 22) * 3;
+    ctx.save();
+    ctx.globalAlpha *= clamp((36 - age) / 11);
+    for (let j = 0; j < 31 * f; j++) {
+      const v = j / (31 * f);
+      const px = x + (ax - x) * v,
+        py = y + (ay - y) * v + 31 * sin(v * PI) * (1 - u);
+      dot(px, py, "#331f24", 5, 3);
+      dot(px + 2, py, "#ce8850", 3, j % 2 ? 1 : 2);
+      dot(px, py, "#ffdf97", 2, 1);
+    }
+    ctx.translate(ax, ay);
+    ctx.rotate(1.5 * (1 - u) - 1.2);
+    ctx.scale(1.7, 1.7);
+    charm(9, 0, 0);
+    ctx.restore();
+    if (p.spectral && age >= 12 && age < 35) {
+      ctx.save();
+      ctx.globalAlpha *= 0.7 * clamp((35 - age) / 10);
+      ctx.translate(835, 310 + 7 * (age - 12));
+      ctx.filter = "hue-rotate(150deg) brightness(1.6)";
+      charm(9, 0, 0);
+      ctx.restore();
+    }
+    if (age >= 22)
+      for (let i = 0; i < 36; i++) {
+        const a = age - 22;
+        const px = 773 + (i % 2 ? 1 : -1) * a * (1 + (i % 4)),
+          py = 415 - a * (4 + (i % 8)) + 0.42 * a * a;
+        if (py < 420) dot(px, py, i % 3 ? "#80c5bd" : "#f4edce", 2, 3);
+      }
+  }
+  if (p.skill === 10) {
+    // Two closing fangs, then droplets stream back to the carrier.
+    for (const side of [-1, 1]) {
+      const a = ease((age - 4) / 18);
+      if (age < 27)
+        for (let j = 0; j < 13; j++) {
+          const px = x + (770 - x) * a + side * (64 - 55 * a + j),
+            py = y + (398 - y) * a - 52 * sin(a * PI) - j * 3;
+          dot(px, py, "#751828", 3 + floor(j / 2), 3);
+          dot(px + 2, py, j < 7 ? "#fff0b1" : "#fa6243", 1 + floor(j / 3), 3);
+        }
+    }
+    for (let j = 0; j < 9; j++) {
+      const v = (age - 22 - j) / 21;
+      if (v < 0 || v > 1) continue;
+      const px = rx + (488 - rx) * v,
+        py = ry - 39 - 75 * sin(v * PI) + j * 4;
+      glow(px, py, 20, "#ff482a80");
+      dot(px, py, "#922336", 4);
+      dot(px, py, "#ff8158", 3);
+      dot(px, py, "#fff1ac");
+    }
+  }
+  if (p.skill === 11 && p.effects.later) {
+    const a = ease(age / 22);
+    drownedSoul(x + 127 * a, y + 44 * a + 7 * sin(age * 0.3), age);
+  }
+  if (p.echo) {
+    const v = clamp((age - 5) / (p.skill ? 17 : 26));
+    ctx.save();
+    ctx.globalAlpha *= clamp((1 - v) * 6 + 0.4) * clamp((41 - age) / 9);
+    drownedSoul(560 + 228 * v, 354 + 20 * v - 38 * sin(v * PI), age);
+    ctx.restore();
+  }
+  if (p.effects.shield && !p.won && age > 36) {
+    for (let i = 0; i < 65; i++) {
+      const angle = (PI * i) / 32;
       dot(
-        x - 10 + j + sin(k * 0.3 - j * 0.33) * j,
-        y + j * 3,
-        "#85ddbd99",
-        Math.round(11 - j * 0.7),
+        487 + 65 * cos(angle),
+        381 + 55 * sin(angle),
+        i % 3 ? "#78cbc4" : "#fff0bd",
+        1,
         2,
       );
-    dot(x - 10, y - 8, "#baf4d8", 10, 10);
-    dot(x - 6, y - 12, "#baf4d8", 6, 2);
-    for (let side of [-1, 1]) dot(x - 2 + side * 4, y - 1, "#17383e", 2, 3);
+    }
   }
   ctx.restore();
 }
@@ -7723,7 +8357,7 @@ function dossier() {
  <button data-nav="stats">Stats ›<span>${points(game)} free pts</span></button></div>
  <div class="basis">Base power per cast · <em>${mean > 24 || hp > 100 ? "Gains from starting stats" : "Next level gives +2 power and +5 HP"}</em></div></section>
  <button class="route" data-nav="edit" aria-label="Edit rotation · ${game.rotation.map(shortName).join(", ")}"><div><small>${game.paused ? "Paused" : "Auto-cast"} · Edit rotation ›</small>
- <div class="chain">${game.rotation.map((id, j) => `<span class="${j === game.turn ? "active" : ""}">${symbol(id)}</span>`).join(" › ")} ↻</div></div></button>`;
+ <div class="chain">${game.rotation.map((id, j) => `<span class="${j === displayTurn() ? "active" : ""}">${symbol(id)}</span>`).join(" › ")} ↻</div></div></button>`;
 }
 function recordView() {
   return `<div class="keepsakes"><small>Career totals</small>
@@ -7928,7 +8562,7 @@ function fieldBook() {
     ${game.dungeon ? `<div class="advice">${riverRules[i]}</div>` : game.gauntlet ? `<div class="advice">Gauntlet · ${tactics[i]}</div>` : ""}
     ${hasGuard(game, i) ? `<div class="advice">${guardRule}</div>` : ""}
     <div class="pockets"><b>Loot · ${page.finds.length}/3</b><span>${page.retreats} retreats</span></div>
-    <ul>${finds}</ul>
+    <ul>${finds}${game.dungeon&&riverGifts[i]?`<li>${symbol(riverGifts[i])}<span>${lootNames[riverGifts[i]]}</span>${game.bag[riverGifts[i]]?"✓":"Bonus"}</li>`:""}</ul>
     ${trailLine(i)}
     ${i === game.wave && game.book.retry ? "" : `<div class="advice">${marginTip(i, page)}</div>`}
     <button class="toHunt" data-nav="hunts" data-target="${i}">See ${name} in Hunts ›</button>
@@ -7992,7 +8626,8 @@ function statRow([label, description, gain], i, values, view) {
     a = view.stats;
   const effect =
     i === 2 && game.nextGauntlet
-      ? armourAdvice(view)
+      ? armourAdvice(view) +
+        (view.rotation.includes(9) && a[2] < 23 ? " · +2 Anchor" : "")
       : benefit
         ? `${benefit} · ${i === 7 ? "−" : "+"}${gain}${i === 7 ? " ms" : i >= 4 ? "%" : ""}`
         : i === 5
@@ -8059,11 +8694,31 @@ function linksToRelics(b, traces) {
       `<div>${symbol(i)}${shortName(i)} power <b>${diff((x) => power(x, i))}</b></div>`,
   );
   for (const i of ids)
-    if (tagged(i, "Healing"))
+    if (i === 11)
+      lines.push(`<div>Soulwake shield <b>${diff(spiritShield)}</b></div>`);
+    else if (i === 10)
+      lines.push(
+        `<div>Base life steal <b>${diff((x) => tithe(x, power(x, 10)))}</b></div>`,
+      );
+    else if (tagged(i, "Healing"))
       lines.push(
         `<div>Heal up to <b>${diff((x) => Math.round(power(x, i) * 0.22 * (1 + x.stats[6] * 0.25)))}</b></div>`,
       );
   for (const p of pairs) {
+    if (p.to === 10) {
+      if (
+        s.rotation.some(
+          (id, k, a) =>
+            id === 2 &&
+            a[(k + 1) % a.length] === 1 &&
+            a[(k + 2) % a.length] === 10,
+        )
+      )
+        lines.push(
+          `<div>Steal with Burn <b>${diff((x) => tithe(x, power(x, 10), burnDamage(x, 1)))}</b></div>`,
+        );
+      continue;
+    }
     lines.push(
       `<div>${p.name} hit <b>${diff((x) => Math.round(power(x, p.to) * p.factor))}</b></div>`,
     );
@@ -8079,6 +8734,12 @@ function linksToRelics(b, traces) {
    ["Healing used", (p) => p.heal],
    ...(game.nextGauntlet
      ? [[game.dungeon ? "Crab tonic" : "Phial tonic", (p) => p.tonic]]
+     : []),
+   ...(ids.some((i) => i >= 9) || game.rotation.some((i) => i >= 9)
+     ? [
+         ["Shield used", (p) => p.absorbed || 0],
+         ["Spirit damage", (p) => (p.echo || 0) + (p.spectral || 0)],
+       ]
      : []),
    ["Burn damage", (p) => p.burn],
    ["Shatter damage", (p) => p.shatter],
@@ -8289,6 +8950,8 @@ $("#deck").append($("#skill"), $("#order"));
 $(".wallet").childNodes.forEach((n) => {
   if (n.nodeType === 3) n.remove();
 });
+$("#wait").parentElement.firstChild.remove();
+$("#cool").insertAdjacentHTML("afterend", '<b id="windup"></b>');
 $("#pause").insertAdjacentHTML("beforebegin", '<span id="coins"></span>');
 $(".vitals small").innerHTML =
   '<span id="lv"></span>　<span id="health"></span>';
@@ -8306,8 +8969,19 @@ panel.insertAdjacentHTML(
   "beforebegin",
   '<button id="news"></button><div id="warning"></div>',
 );
-const symbol = (i) =>
-  '<i style="--x:' + (i % 3) * 50 + "%;--y:" + floor(i / 3) * 50 + '%"></i>';
+const riverSource = (i) => roster[5 + riverGifts.indexOf(i)][0];
+const summonRule =
+  "Cast after a direct hit. Spend this turn summoning. The next two casts on this foe add 60% of that hit each. Only the first copies combo damage. No extra statuses, healing or crit rolls. Echoes cannot stack. A kill ends the summon.";
+const siphonRule =
+  "Bell → Jar → Idol adds half the Burn tick to healing before Alchemy. A plain Jar cannot do this.";
+function iconStyle(i) {
+  return i >= 9
+    ? "background-image:var(--river" +
+        i +
+        ");background-size:100%;--x:0%;--y:0%"
+    : "--x:" + (i % 3) * 50 + "%;--y:" + floor(i / 3) * 50 + "%";
+}
+const symbol = (i) => '<i style="' + iconStyle(i) + '"></i>';
 const stories = [
   "“Previous owner unlikely to contest ownership.”",
   "“Warm enough to cook on. Once.”",
@@ -8318,6 +8992,9 @@ const stories = [
   "Spindle kept this tooth tangled in its web.",
   "A torn banner. The red thread is still warm.",
   "Knucklebone had a surprisingly expensive habit.",
+  "“A very short leash for a very dead sailor.”",
+  "“Apparently a donation. I have the receipt.”",
+  "“One fare. Two passengers. Perfectly legal.”",
 ];
 let lastHaul = null,
   selected = -1,
@@ -8371,8 +9048,15 @@ const dirty = () =>
   selected === -2
     ? !buildEqual(proposed, savedBuild(game))
     : selected === -3 && (orderChanged() || opening !== game.openFirst);
+function displayTurn() {
+  const p = plan(game),
+    t = visualTick();
+  return (p.lost ? strikeTick(t, afterWin && !game.wounds) >= 42 : t >= 81)
+    ? nextSlot(game, p)
+    : game.turn;
+}
 function activeSequence() {
-  return `<div class="equipped"><small>${game.paused ? "Paused" : game.lock?.restart ? "Next turn" : "Auto-cast"} · saved rotation</small><div>${game.rotation.map((id, j) => `<span class="${game.turn === j ? "current" : ""}">${symbol(id)}${shortName(id)}</span>`).join(" › ")} ↻</div></div>`;
+  return `<div class="equipped"><small>${game.paused ? "Paused" : game.lock?.restart ? "Next turn" : "Auto-cast"} · saved rotation</small><div>${game.rotation.map((id, j) => `<span class="${displayTurn() === j ? "current" : ""}">${symbol(id)}${shortName(id)}</span>`).join(" › ")} ↻</div></div>`;
 }
 const routeName = (hard) => (hard ? "Gauntlet" : "Standard");
 const gauntletGuide =
@@ -8437,7 +9121,12 @@ const guardRule =
   "After the first hit, Fire guard blocks 60% of plain Firebrand. Cast Skull or Bell before Jar to bypass it. Burn still deals full damage. Bone Ash adds shatter damage equal to 10% of enemy max HP. Two retreats break this enemy’s guard until you win.";
 function openerPicker(valid) {
   if (!game.bag[2]) return "";
-  const preview = valid ? chapelTrial(trialFloor(game), draft, opening) : null;
+  const trace = [];
+  const preview = valid
+    ? chapelTrial(trialFloor(game), draft, opening, trace)
+    : null;
+  const summons = trace.filter((p) => p.skill === 11),
+    empty = summons.filter((p) => !p.effects.later || p.won).length;
   const options = [false, true]
     .map((mode) => {
       const label = mode ? "Start at slot 1" : "Keep cycling";
@@ -8457,6 +9146,7 @@ function openerPicker(valid) {
     })
     .join("");
   return `<div class="opener"><small>New enemy · ${routeName(game.nextGauntlet)} · lowest HP left</small><div>${options}</div>
+    ${valid && draft.includes(11) ? `<p>Floor trial · ${summons.length} Lantern casts · ${empty} empty · ${trace.filter((p) => p.echo).length} echoes landed. ${empty && !opening && draft[0] !== 11 ? "Try Start at slot 1 to avoid opening on Lantern." : !summons.length ? "Fights end before the summon." : ""}</p>` : ""}
     ${
       !valid
         ? ""
@@ -8485,18 +9175,24 @@ function breakdown() {
 function editor() {
   const limit = capacity(game);
   const gap = draft.indexOf(null);
-  const valid = draft.length > 0 && gap === -1;
+  const valid = draft.some((i) => i !== 11) && gap === -1;
   const hint = !draft.length
     ? "Pick a relic for slot 1."
     : gap !== -1
       ? "Fill slot " + (gap + 1) + " before saving."
-      : !dirty()
-        ? "Choose a slot, then tap a relic to fill or replace it."
-        : !orderChanged()
-          ? "The new setting takes effect on your next enemy."
-          : game.lock
-            ? "Current cast finishes first. Slot 1 starts next turn."
-            : "Saving starts at slot 1 this turn.";
+      : !valid
+        ? "Add a damaging relic. Lantern needs a previous hit."
+        : draft[0] === 11
+          ? "Lantern cannot summon when opening a fight. Put a hit first."
+          : draft.includes(11)
+            ? "Lantern needs a hit first and two more turns on that foe."
+            : !dirty()
+              ? "Choose a slot, then tap a relic to fill or replace it."
+              : !orderChanged()
+                ? "The new setting takes effect on your next enemy."
+                : game.lock
+                  ? "Current cast finishes first. Slot 1 starts next turn."
+                  : "Saving starts at slot 1 this turn.";
   return `${activeSequence()}
  <div class="row"><small>1 · Choose a slot</small><span class="tag">${dirty() ? "Unsaved" : "Saved"}</span></div>
  <div class="sequence slots">${[0, 1, 2, 3, 4]
@@ -8514,7 +9210,7 @@ function editor() {
    })
    .join("")}</div>
  <div class="row"><small>2 · Relic for slot ${target + 1}</small><button data-nav="remove" ${draft[target] == null ? "disabled" : ""}>Remove</button></div>
- <div class="sequence choices">${relics.map(([name, skill], j) => `<button data-pick="${j}" aria-pressed="${draft[target] === j}" ${!game.bag[j] ? "disabled" : ""}>${symbol(j)}${name}<span>${game.bag[j] ? skill : j === 1 ? "Beat Cutpurse" : "Beat Watchman"}</span></button>`).join("")}</div>
+ <div class="sequence choices">${relics.map(([name, skill], j) => (j >= 9 && !game.bag[4] ? "" : `<button data-pick="${j}" aria-pressed="${draft[target] === j}" ${!game.bag[j] ? "disabled" : ""}>${symbol(j)}${name}<span>${game.bag[j] ? skill : j >= 9 ? riverSource(j) : j === 1 ? "Beat Cutpurse" : "Beat Watchman"}</span></button>`)).join("")}</div>
  ${openerPicker(valid)}
  <div class="result" aria-live="polite">${valid ? `<b>${dirty() ? "If saved" : "Current forecast"} · ${prediction(draft)}</b>` : ""}${hint}</div>
  <button class="brass upgrade" data-nav="apply" ${valid && dirty() ? "" : "disabled"}>Save rotation</button>
@@ -8523,9 +9219,13 @@ function editor() {
  ${interactionMenu()}`;
 }
 function interactionMenu(id) {
-  const pairs = interactions.filter(
-    (r) => id == null || r.from === id || r.to === id,
-  );
+  const links = [
+    ...interactions,
+    ...[0, 1, 2, 9, 10].map((from) => ({ from, to: 11, name: "Soulwake" })),
+  ];
+  const pairs = links
+    .filter((r) => game.bag[4] || r.to < 9)
+    .filter((r) => id == null || r.from === id || r.to === id);
   if (!pairs.length) return "";
   const rows = pairs
     .map((r) => {
@@ -8538,10 +9238,10 @@ function interactionMenu(id) {
           ? ""
           : game.bag[other]
             ? `<button class="peer" data-peer="${other}">View ${lootNames[other]} ›</button>`
-            : `<small>Find ${lootNames[other]} · Beat ${other === 2 ? "the Watchman" : "Cutpurse"}</small>`;
+            : `<small>Find ${lootNames[other]} · Beat ${other >= 9 ? riverSource(other) : other === 2 ? "the Watchman" : other === 0 ? "Knucklebone" : "Cutpurse"}</small>`;
       return `<section>${direction ? `<small>${direction} ${lootNames[other]}</small>` : ""}
       <b>${shortName(r.from)} → ${shortName(r.to)} · ${r.name}</b>
-      <p>${r.needs === "haunted" ? "Haunted gives" : "Fragments give"} ${shortName(r.to)} +${bonus}% damage.${r.needs === "fragments" ? " Against Fire guard, Mire Crab or the Ferryman, add 10% of max HP as shatter damage. Also remove one soul at the Lock." : ""}${r.burns ? ` Burn adds ${burnDamage(game, r.to)} damage once on the following cast. Alchemy increases it.` : ""}</p>${jump}</section>`;
+      <p>${r.to === 11 ? summonRule : r.to === 10 ? siphonRule : `${r.needs === "haunted" ? "Haunted gives" : "Fragments give"} ${shortName(r.to)} +${bonus}% damage.${r.needs === "fragments" ? " Against Fire guard, Mire Crab or the Ferryman, add 10% of max HP as shatter damage. Also remove one soul at the Lock." : ""}${r.burns ? ` Burn adds ${burnDamage(game, r.to)} damage once on the following cast. Alchemy increases it.` : ""}`}</p>${jump}</section>`;
     })
     .join("");
   return `<details class="recipes"><summary>${id == null ? "How relics work together" : shortName(id) + " interactions · " + pairs.length}</summary>
@@ -8559,6 +9259,14 @@ function masteryPanel(i) {
     </section>`;
 }
 function upgradeHint(i) {
+  if (i === 11)
+    return (
+      "Next rank · shield " +
+      spiritShield(game) +
+      " → " +
+      Math.round((power(game, i) + 6) * 0.08) +
+      ". Echoes scale with the copied hit."
+    );
   if (i === 2)
     return "Use before the Skull or Jar · 60% less damage from the next hit.";
   const boosted = {
@@ -8597,7 +9305,7 @@ function copiesPanel(i) {
     <div class="row"><b>${copies} extra ${copies === 1 ? "copy" : "copies"}</b><strong>+${bonus} power</strong></div>
     <p>${next - copies} more for +3 power · ${power(game, i)} → ${power(game, i) + 3}</p>
     <p>Copies add power automatically at 1, 3, 6, 10… extras. Keep every copy. Cast mastery is separate.</p>
-    <button class="link" data-nav="hunts">Hunt · ${names.join(" or ")} ›</button>
+    ${i >= 9 ? `<p>Undercroft · Beat ${riverSource(i)} on every fifth floor for a copy.</p>` : `<button class="link" data-nav="hunts">Hunt · ${names.join(" or ")} ›</button>`}
     </section>`;
 }
 function huntList() {
@@ -8635,7 +9343,7 @@ function huntList() {
     return `<section class="hunt ${active ? "chosen" : ""}">
       <div class="row"><h3>${name}${!spent && j === game.wave ? " · Now" : ""}</h3>
       ${fixed ? "" : `<button data-hunt="${j}" aria-pressed="${active}" ${canMark(game, j) ? "" : "disabled"}>${action}</button>`}</div>
-      ${item(base, "Always")}${extras}
+      ${item(base, "Always")}${extras}${game.dungeon && riverGifts[j] ? item(riverGifts[j], game.bag[riverGifts[j]] ? "Every 5th floor" : "First win") : ""}
       ${fixed ? "" : trailLine(j)}
       ${kills(game, j) || game.wave === j ? `<button class="readNote" data-read="${j}">Notebook · ${game.book.pages[j].finds.length}/3 finds${active && !game.book.pages[j].finds.includes(h.curio) ? " · Curiosity blocked" : ""} ›</button>` : ""}</section>`;
   });
@@ -8648,7 +9356,7 @@ function inventory() {
   const tiles = game.bag
     .slice(0, relics.length)
     .map((n, j) => {
-      if (!n) return "";
+      if (!n || !relics[j]) return "";
       const marker =
         (j === 1 && newJar()) || (j === 2 && newBell())
           ? "NEW"
@@ -8660,7 +9368,7 @@ function inventory() {
     .join("");
   const items = game.bag
     .map((n, j) =>
-      j < relics.length || !n
+      relics[j] || !n
         ? ""
         : `<div data-keepsake="${j}">${symbol(j)}<span>${lootNames[j]} ${quality(j)}</span>×${n}</div><p class="itemLore">${j === 4 ? "Key" : j === 5 || j === 6 ? "Material" : "Curiosity"} · ${stories[j]}</p>`,
     )
@@ -8670,7 +9378,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>Dungeons and routes</h3><p>Open Dungeons in the bag after your first key. Both locations remember your build and fight. Only the active dungeon earns loot.</p><p>${gauntletGuide} ${defenceRule}</p><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. ${game.dungeon ? riverRules.join(" ") : "From floor 3, Knucklebone and the Watchman raise Fire guard. " + guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder floor. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "v0.2.9a · Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>Dungeons and routes</h3><p>Open Dungeons in the bag after your first key. Both locations remember your build and fight. Only the active dungeon earns loot.</p><p>${gauntletGuide} ${defenceRule}</p><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Mint shows cooldown. Gold shows the cast. On release, the bar switches to your next skill. Tap Effects for current durations or open Relics for combinations. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. ${game.dungeon ? riverRules.join(" ") : "From floor 3, Knucklebone and the Watchman raise Fire guard. " + guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder floor. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "v0.2.10 · Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -8825,7 +9533,7 @@ function renderPage() {
         " gold · +" +
         game.trip.xp +
         " XP ›</button>";
-  } else if (i < relics.length)
+  } else if (relics[i])
     html += `<p class="hint">${
       game.rotation.includes(i)
         ? "Equipped in slot " +
@@ -8843,7 +9551,7 @@ function renderPage() {
       symbol(i) +
       "</div>" +
       `<div class="traits">${quality(i)}${relics[i][2].map((t) => "<span>" + t + "</span>").join("")}</div>`;
-    if (i < relics.length) {
+    if (relics[i]) {
       const price = cost(game, i);
 
       html +=
@@ -8852,20 +9560,31 @@ function renderPage() {
         '</h3><span class="tag">Rank ' +
         (game.ranks[i] + 1) +
         '</span></div><p class="description">' +
-        (i === 2
-          ? "Ring for " +
-            Math.round(power(game, 2) * 0.25) +
-            " damage and heal up to " +
-            Math.round(power(game, 2) * 0.22 * (1 + 0.25 * game.stats[6])) +
-            " HP. Haunted cuts the next enemy hit by 60% and boosts Skull or Jar on the next cast. "
-          : (i === 0
-              ? "Three summoned skeletons strike for "
-              : "Throw fire for ") +
-            power(game, i) +
-            " base damage. " +
-            (i === 0
-              ? "Leaves Fragments for the next cast. Follow with Jar for +40% damage. "
-              : "Only a Jar cast after Bell causes Burn. ")) +
+        (i === 9
+          ? `Strike for ${power(game, i)} physical damage. Each Defence adds 2 power alongside Attack. After Bell, a spectral anchor adds 65% of the strike. `
+          : i === 10
+            ? `Deal ${power(game, i)} magic damage. Steal 24% of the direct hit up to remaining HP. ${siphonRule} Excess healing blocks the next volley, up to ${Math.ceil(life(game) * 0.15)} HP (15%). `
+            : i === 11
+              ? summonRule +
+                " A successful call shields the next volley for " +
+                spiritShield(game) +
+                " (8% of power). "
+              : i === 2
+                ? "Ring for " +
+                  Math.round(power(game, 2) * 0.25) +
+                  " damage and heal up to " +
+                  Math.round(
+                    power(game, 2) * 0.22 * (1 + 0.25 * game.stats[6]),
+                  ) +
+                  " HP. Haunted cuts the next enemy hit by 60% and boosts Skull, Jar or Anchor on the next cast. "
+                : (i === 0
+                    ? "Three summoned skeletons strike for "
+                    : "Throw fire for ") +
+                  power(game, i) +
+                  " base damage. " +
+                  (i === 0
+                    ? "Leaves Fragments for the next cast. Follow with Jar for +40% damage. "
+                    : "Only a Jar cast after Bell causes Burn. ")) +
         (game.dungeon
           ? riverRules[game.wave]
           : hasGuard(game) && tagged(i, "Ignite")
@@ -8957,6 +9676,16 @@ function update() {
   if (rounds) {
     afterWin = rounds === 1 && game.xp > xp;
     lastHaul = afterWin ? pendingLoot : null;
+    if (lastHaul?.gift) {
+      const id = lastHaul.gift;
+      lastHaul = {
+        ...lastHaul,
+        drop: id,
+        bonus: lastHaul.drop,
+        discovery: game.bag[id] === 1,
+        duplicate: game.bag[id] > 1,
+      };
+    }
     arrival = !afterWin && !game.injury;
     if (!panel.hidden) ledger();
     save();
@@ -9004,7 +9733,7 @@ panel.onclick = (e) => {
   }
   if (b.dataset.loot !== undefined) {
     const loot = Number(b.dataset.loot);
-    if (loot < relics.length) return openBag(loot);
+    if (relics[loot]) return openBag(loot);
     openBag(-1);
     tab = "Items";
     ledger();
@@ -9143,70 +9872,154 @@ const statusTip = document.createElement("dialog");
 statusTip.id = "statusTip";
 statusTip.setAttribute("aria-label", "Combat effects");
 document.body.append(statusTip);
-$("#conditions").onclick = () => {
-  const { status, spent } = $("#conditions").dataset;
-  const burn = Number($("#conditions").dataset.burn);
-  statusTip.innerHTML = `<form method="dialog" class="row"><h3>Combat effects</h3><button aria-label="Close effects">×</button></form>
-  <p data-effect="haunted"><b>Haunted · Coffin Bell</b>${spent === "true" ? "That hit dealt 60% less damage." : "The next enemy hit deals 60% less damage."} Your next Skull deals double damage or your next Jar deals 80% more and applies Burn.</p>
-  <p data-effect="burn"><b>Burn · Bell → Jar</b>${burn ? `This burn adds ${burn} damage once.` : `At current power, Burn adds ${burnDamage(game, 1)} damage once.`} It triggers on your next cast. It uses 55% of Jar power, increased by 25% per Alchemy point.</p>
-  <p data-effect="fragments"><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. At the Lock this removes a soul. It shatters 10% of max HP against Mire Crab and the Ferryman. This combo does not burn.</p>
-  <small>Effects last one turn on the same enemy. Defeat or retreat clears them.</small>`;
-  if (readAttack(game))
-    statusTip
-      .querySelector("form")
-      .insertAdjacentHTML(
-        "afterend",
-        `<p><b>Reading attacks · −${readAttack(game)}%</b>After two retreats you take 10% less damage, then 10% less per extra retreat up to 50%. Ends on victory. Stacks with Haunted.</p>`,
-      );
-  if (game.dungeon && plan(game).id >= 5)
-    statusTip
-      .querySelector("form")
-      .insertAdjacentHTML(
-        "afterend",
-        `<p><b>${$("#foe").textContent}</b>${riverRules[game.wave]}</p>`,
-      );
-  if (!game.dungeon && game.guardLosses === 2)
-    statusTip
-      .querySelector("form")
-      .insertAdjacentHTML(
-        "afterend",
-        "<p>Two retreats broke Fire guard for this fight.</p>",
-      );
-  if (hasGuard(game))
-    statusTip
-      .querySelector("form")
-      .insertAdjacentHTML(
-        "afterend",
-        `<p><b>Fire guard · ${$("#foe").textContent}</b>${guardRule}</p>`,
-      );
-  if (game.gauntlet && !game.dungeon)
-    statusTip
-      .querySelector("form")
-      .insertAdjacentHTML(
-        "afterend",
-        `<p><b>Gauntlet · ${game.broken ? "Bonus lost" : "+" + purseGold + " gold at stake"}</b>${(game.dungeon ? riverRules : tactics)[game.wave]} ${defenceRule}</p>`,
-      );
-  if (status) {
-    const active = statusTip.querySelector('[data-effect="' + status + '"]');
-    active.querySelector("b").prepend("Active · ");
-    statusTip.querySelector("form").after(active);
+statusTip.innerHTML =
+  '<form method="dialog" class="row"><h3>Combat effects</h3><button aria-label="Close effects">×</button></form><section></section>';
+// Read the same contact phase as the health bars. Opening the panel never
+// pauses combat, so update its contents while keeping the close button stable.
+function describeEffects(p, impact, cue, struck) {
+  const e = cue.effects,
+    ended = impact.kill || (struck && p.lost);
+  const id = impact.final ? following(game, p) : p.skill;
+  const skill = relics[id][1];
+  const spent = struck && !impact.final;
+  const incomingCast = !impact.final && visualTick() >= 81;
+  const enemy = [],
+    hero = [];
+  function line(group, name, duration, body) {
+    group.push(`<p><b>${name} <em>${duration}</em></b>${body}</p>`);
   }
-  if ($("#news").dataset.cue) {
-    const snapshot = document.createElement("p");
-    snapshot.className = "snapshot";
-    snapshot.textContent =
-      $("#foe").textContent +
-      " · " +
-      $("#news b").textContent +
-      " — " +
-      $("#news span span").textContent;
-    statusTip.querySelector("form").after(snapshot);
+  const target = roster[p.id][0];
+  const expires = incomingCast ? "This cast" : "1 turn";
+  if (!ended) {
+    if (e.haunted) {
+      const combo = comboFor(e, id);
+      const boost = combo
+        ? skill +
+          " triggers " +
+          combo.name +
+          " · +" +
+          Math.round((combo.factor - 1) * 100) +
+          "% damage."
+        : "Expires with " + skill + ".";
+      line(
+        enemy,
+        "Haunted",
+        expires,
+        (spent
+          ? "Hit spent · 60% less damage. "
+          : "Next attack deals 60% less damage. ") + boost,
+      );
+    }
+    if (e.fragments)
+      line(
+        enemy,
+        "Fragments",
+        expires,
+        id === 1
+          ? "Firebrand deals 40% more damage." +
+              (hasGuard(game) || [7, 9].includes(p.id)
+                ? " Also shatters 10% of max HP."
+                : "")
+          : "Expires when " + skill + " lands.",
+      );
+    if (e.burn)
+      line(
+        enemy,
+        "Burn",
+        expires,
+        "Adds " +
+          e.burn +
+          " damage once when " +
+          skill +
+          " lands." +
+          (id === 10 ? " Feeds Blood Tithe healing." : ""),
+      );
+    if (e.shield && !spent)
+      line(
+        hero,
+        "Shield",
+        "1 attack",
+        "Blocks up to " + e.shield + " damage across the next volley.",
+      );
+    if (e.echo)
+      line(
+        hero,
+        "Soulwake",
+        e.later ? "2 turns" : expires,
+        "Adds " +
+          e.echo +
+          " damage to " +
+          skill +
+          (e.later ? ", then " + e.later + " to the following cast." : ".") +
+          " Ends on kill.",
+      );
+    if (readAttack(game))
+      line(
+        hero,
+        "Reading attacks",
+        "This fight",
+        "Take " + readAttack(game) + "% less damage after retreats.",
+      );
+    if (hasGuard(game) && (game.wounds || (impact.final && p.damage)))
+      line(
+        enemy,
+        "Fire guard",
+        "This fight",
+        "Blocks 60% of plain Firebrand. Use Skull or Bell before Jar to bypass it.",
+      );
+    if (p.id === 9 && e.pace)
+      line(
+        enemy,
+        "Rising tide",
+        e.pace + " / 2 souls",
+        "Adds " +
+          e.pace +
+          " hit" +
+          (e.pace === 1 ? "" : "s") +
+          " per attack. Bell or Bone Ash removes one soul.",
+      );
+    if (p.id === 6 && e.pace)
+      line(
+        enemy,
+        "Frenzy",
+        "This fight",
+        1 + e.pace + " bites per volley. Maximum three.",
+      );
+    if (p.id === 7)
+      line(enemy, "Shell", "This fight", "Physical damage is halved.");
+    if (p.id === 8 && e.last != null && e.last !== 11)
+      line(
+        enemy,
+        "Mirror",
+        expires,
+        "Repeating " + shortName(e.last) + " halves its direct damage.",
+      );
+    if (
+      !impact.final &&
+      game.depth === 1 &&
+      !game.wounds &&
+      [8, 9].includes(p.id)
+    )
+      line(enemy, "Ward", "Opening hit", "Damage capped at half max HP.");
   }
+  const summary =
+    $("#news").dataset.cue && statusTip.dataset.combat === "yes"
+      ? `<p class="snapshot">${$("#news b").textContent} · ${$("#news span span").textContent}</p>`
+      : "";
+  const body = `<small>${target}</small>${enemy.join("") || (ended ? "<p>Fight over · effects cleared.</p>" : "<p>No active effects.</p>")}${hero.length ? "<small>The Merchant</small>" + hero.join("") : ""}${summary}`;
+  const section = statusTip.querySelector("section");
+  if (section.innerHTML !== body) section.innerHTML = body;
+}
+function openEffects(combat) {
+  statusTip.dataset.combat = combat ? "yes" : "no";
   statusTip.showModal();
+  paint();
   statusTip.scrollTop = 0;
-};
+}
+$("#conditions").onclick = () => openEffects(false);
 $("#bag").onclick = () => openBag();
-$("#skill").onclick = () => openBag(-3);
+$("#skill").onclick = () =>
+  openBag(-3, Number($("#order .active")?.dataset.index ?? 0));
 $(".vitals").insertAdjacentHTML("beforeend", '<button id="profile"></button>');
 $("#profile").onclick = () => openBag(-2);
 $("#news").onclick = () => {
@@ -9216,10 +10029,10 @@ $("#news").onclick = () => {
     panel.querySelector(".retry")?.scrollIntoView({ block: "center" });
     return;
   }
-  if ($("#news").dataset.cue) return $("#conditions").click();
+  if ($("#news").dataset.cue) return openEffects(true);
   const id = $("#news").dataset.find;
   if (id !== undefined) {
-    if (+id < relics.length) return openBag(+id);
+    if (relics[+id]) return openBag(+id);
     openBag(-1, 0, "Items");
     panel
       .querySelector(`[data-keepsake="${id}"]`)
@@ -9294,7 +10107,9 @@ function showLootNotice(t, won, loot) {
                 : gain.next - gain.copies + " to +3 power"
               : drop === 1
                 ? "Try Firebrand"
-                : "Items";
+                : drop >= 9
+                  ? "View relic"
+                  : "Items";
     if (news.dataset.find !== String(drop)) {
       news.dataset.find = drop;
       news.innerHTML =
@@ -9305,8 +10120,8 @@ function showLootNotice(t, won, loot) {
   }
   delete news.dataset.find;
   if (!collecting) return false;
-  const name = lootNames[loot.drop];
-  const remark = findRemarks[loot.drop];
+  const name = lootNames[loot.gift ?? loot.drop];
+  const remark = findRemarks[loot.gift ?? loot.drop];
   if (t < 145) news.textContent = "Spotted · " + name;
   else if (t < 172 && loot.discovery && remark) news.textContent = remark;
   else
@@ -9411,21 +10226,23 @@ function paint() {
         ? "No bonus"
         : "Clean · +" + purseGold + " gold";
   }
+  if (left && !struck && p.absorbed)
+    $("#attack").textContent = "Shield −" + p.absorbed + " · " + p.hit + " dmg";
   if (left && species >= 5)
     $("#weak").textContent = [
       p.drain ? "Drain +" + p.drain + " HP" : "Weak to Skull",
       "Gains bites · Jar",
       "Armoured · Jar",
       p.repeat ? "Repeat −50%" : "Alternate · Skull",
-      p.skill === 2
+      p.skill === 2 && !impact.final
         ? "Bell lowers tide"
-        : (game.effects.pace || 0) +
-          (game.effects.pace === 1 ? " soul" : " souls") +
+        : (cue.effects.pace || 0) +
+          (cue.effects.pace === 1 ? " soul" : " souls") +
           " · Jar",
     ][species - 5];
   if (left && p.ward)
     $("#weak").textContent = impact.final ? "Ward broken" : "Ward · 50% cap";
-  else if (left && species === 9 && p.shatter)
+  else if (left && species === 9 && p.shatter && !impact.final)
     $("#weak").textContent = "Ash lowers tide";
   $("#weak").classList.toggle(
     "guarded",
@@ -9434,23 +10251,26 @@ function paint() {
   const effects = cue.effects;
   $("#conditions").dataset.status = cue.status;
   const spent = !!game.effects.haunted && struck && !impact.final && !p.lost;
-  $("#conditions").dataset.spent = spent;
-  $("#conditions").dataset.burn = effects.burn || 0;
+
   $("#conditions").textContent = effects.haunted
     ? spent
-      ? "Haunted · Cast ?"
+      ? "Haunted · 1 cast ?"
       : "Haunted · −60% ?"
     : effects.fragments
-      ? "Fragments ?"
+      ? "Fragments · 1 turn ?"
       : effects.burn
         ? "Burn · " + effects.burn + " ×1 ?"
-        : hasGuard(game)
-          ? "Guard ?"
-          : readAttack(game)
-            ? "Read −" + readAttack(game) + "% ?"
-            : game.gauntlet
-              ? "Gauntlet ?"
-              : "Effects ?";
+        : effects.echo
+          ? "Echo · " + (effects.later ? "2 turns" : "1 turn") + " ?"
+          : effects.shield && (!struck || impact.final)
+            ? "Shield · 1 hit ?"
+            : hasGuard(game) && (game.wounds || (impact.final && p.damage))
+              ? "Guard ?"
+              : readAttack(game)
+                ? "Read −" + readAttack(game) + "% ?"
+                : game.gauntlet
+                  ? "Gauntlet ?"
+                  : "Effects ?";
   $("#profile").textContent = points(game)
     ? "Stats +" + points(game)
     : "Stats ›";
@@ -9458,45 +10278,63 @@ function paint() {
   $("#health").textContent = hpNow + " / " + life(game);
   $("#lv").textContent = "Lv. " + level(game);
   $("#life").style.width = (100 * hpNow) / life(game) + "%";
-  $("#skill i").style.setProperty("--x", p.skill * 50 + "%");
-  $("#skill strong").textContent = relics[p.skill][1];
-  const next = following(game, p);
+  // Presentation advances on release. Settlement still belongs to
+  // the round boundary, including during pickup, pause and reload.
+  const resolved = p.lost ? struck : t >= 81;
+  const timer = skillClock(game, struck && p.lost);
+  const slotIndex = displayTurn();
+  const currentSkill = resolved ? game.rotation[slotIndex] : p.skill;
+  $("#skill i").style.cssText = iconStyle(currentSkill);
+  $("#skill strong").textContent = relics[currentSkill][1];
+  const next = resolved
+    ? game.rotation[(slotIndex + 1) % game.rotation.length]
+    : following(game, p);
   const order =
-    game.rotation.join() + "-" + game.turn + "-" + p.skill + "-" + !!p.restart;
+    game.rotation.join() +
+    "-" +
+    slotIndex +
+    "-" +
+    currentSkill +
+    "-" +
+    !!p.restart +
+    "-" +
+    timer.phase;
   if ($("#order").dataset.order !== order) {
     $("#order").dataset.order = order;
-    const queued = p.restart || game.rotation[game.turn] !== p.skill;
+    const queued =
+      !resolved && (p.restart || game.rotation[slotIndex] !== currentSkill);
     $("#order").innerHTML =
       game.rotation
         .map((id, i) => {
-          const active = i === game.turn;
-          const label = active ? (queued ? "Next" : "Now") : String(i + 1);
+          const active = i === slotIndex;
+          const label = active
+            ? queued
+              ? "Queued"
+              : timer.phase === "Casting"
+                ? "Cast"
+                : "Next"
+            : String(i + 1);
           return `<span data-index="${i}" aria-label="Slot ${i + 1} · ${relics[id][1]} ${active ? label : ""}" class="${active ? "active" : ""}"><small>${label}</small>${symbol(id)}</span>`;
         })
         .join('<b aria-hidden="true">›</b>') + '<b aria-hidden="true">↻</b>';
   }
-  $("#next i").style.setProperty("--x", next * 50 + "%");
+  $("#next i").style.cssText = iconStyle(next);
   $("#next span").textContent = relics[next][1];
-  $("#next small").textContent = p.lost
-    ? "Retry"
-    : next === p.skill
-      ? "Repeat"
-      : "Next";
+  $("#next small").textContent =
+    p.lost && !struck ? "Retry" : next === currentSkill ? "Repeat" : "Then";
   $("#bag").classList.toggle("find", !!newJar() || !!newBell());
-  const remaining =
-    game.elapsed < castTime(game)
-      ? castTime(game) - game.elapsed
-      : duration(game) -
-        game.elapsed +
-        castTime({ stats: game.pending ?? game.stats });
+
+  $("#skill").dataset.phase = timer.phase;
   $("#wait").textContent = game.paused
     ? "Paused"
-    : struck && p.lost
-      ? "Retreat"
-      : t >= 81 && t < 118
-        ? "Casting"
-        : (remaining / 1000).toFixed(1) + "s";
-  $("#cool").style.width = 100 - (remaining / duration(game)) * 100 + "%";
+    : timer.phase +
+      (timer.remaining
+        ? " " + (Math.ceil(timer.remaining / 100) / 10).toFixed(1) + "s"
+        : "");
+  $("#cool").style.width =
+    timer.phase === "Cooldown" ? 100 * timer.fill + "%" : "0";
+  $("#windup").style.width =
+    timer.phase === "Casting" ? 100 * timer.fill + "%" : "0";
   const news = $("#news");
   const showingLoot = showLootNotice(t, p.won, loot);
   const showCue =
@@ -9524,7 +10362,7 @@ function paint() {
         : struck && p.lost
           ? "Retreat · Check " + relics[p.weak][0] + " upgrades ›"
           : left === 0
-            ? "Victory · Collecting " + lootNames[loot.drop]
+            ? "Victory · Collecting " + lootNames[loot.gift ?? loot.drop]
             : !game.dungeon && newBell() && t < 81 && game.wave === 0
               ? "Chapel cleared · Dungeons open · Bell ›"
               : newJar() && game.wave === 1
@@ -9557,6 +10395,7 @@ function paint() {
     }
   }
 
+  if (statusTip.open) describeEffects(p, impact, cue, struck);
   const retry =
     !game.paused &&
     !showingLoot &&
