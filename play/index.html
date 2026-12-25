@@ -2218,6 +2218,28 @@ main #deck #order {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* A new ability may have an arbitrarily long name. Only the label yields
+   space. Keep the icon, countdown and impact priority fully legible. */
+#deck #order small {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#deck #order time {
+  flex: none;
+  white-space: nowrap;
+}
+#deck #order .upcoming small {
+  max-width: 4em;
+}
+.sequence.choices button,
+.sequence.choices span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 </style>
 <style>.chapel #enemy #foe {
   font-family: Title;
@@ -10836,6 +10858,7 @@ function paintQueue(p, wait, period, label, ended, effects) {
   mine.dataset.index = index;
   if (mine.dataset.skill !== String(id)) {
     mine.dataset.skill = id;
+    mine.title = relics[id][1];
     mine.innerHTML = `<b>${symbol(id)}<small>${shortName(id)}</small><time></time></b>`;
   }
   // Move at each side's own tempo on approach. Align the final four
@@ -10887,7 +10910,10 @@ function paintQueue(p, wait, period, label, ended, effects) {
     marker.hidden = offset >= 1;
     if (marker.hidden) return;
     const name = skill === null ? label : shortName(skill);
-    if (marker.dataset.name !== name) {
+    const key = skill === null ? name : String(skill);
+    if (marker.dataset.key !== key) {
+      marker.dataset.key = key;
+      marker.title = skill === null ? label : relics[skill][1];
       marker.dataset.name = name;
       marker.innerHTML =
         (skill === null ? foe.querySelector("svg").outerHTML : symbol(skill)) +
@@ -11109,6 +11135,7 @@ function paint() {
   const currentSkill = resolved ? game.rotation[slotIndex] : p.skill;
   $("#skill i").style.cssText = iconStyle(currentSkill);
   $("#skill strong").textContent = relics[currentSkill][1];
+  $("#skill").title = relics[currentSkill][1];
   const next = resolved
     ? game.rotation[(slotIndex + 1) % game.rotation.length]
     : following(game, p);
@@ -11116,6 +11143,7 @@ function paint() {
   paintQueue(p, wait, period, label, !left || dead, effects);
   $("#next i").style.cssText = iconStyle(next);
   $("#next span").textContent = relics[next][1];
+  $("#next").title = relics[next][1];
   $("#next small").textContent =
     p.lost && !struck ? "Retry" : next === currentSkill ? "Repeat" : "Then";
   $("#bag").classList.toggle("find", !!newJar() || !!newBell());
