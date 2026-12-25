@@ -5814,7 +5814,16 @@ export function combatCue(s, p, impact, struck) {
   const bonus = (r) => "+" + Math.round((r.factor - 1) * 100) + "%";
   const result = impact.final ? p.damage + " dmg" : "";
   const extra = p.heal ? " · +" + p.heal + " HP" : "";
-  if (p.prevented) {
+  if (p.ward) {
+    cue.icons = [p.skill];
+    cue.title = impact.final ? "Ward broken · " + result : "First floor · Ward";
+    cue.line =
+      p.id === 8
+        ? "Switch relics to avoid −50%"
+        : p.skill === 2
+          ? "Bell holds the tide"
+          : "Counter with Bell or Skull → Jar";
+  } else if (p.prevented) {
     cue.icons = [p.skill];
     cue.title = p.shell
       ? "Shell · −50%"
@@ -5916,8 +5925,14 @@ export function tonicLimit(s) {
     Math.max(20 * s.stats[2], Math.floor((life(s) * s.stats[2]) / 40)),
   );
 }
-export function incoming(s, legacy = false) {
-  const base = enemies(s)[s.wave].hit + 3 * (s.depth - 1);
+export function incoming(
+  s,
+  legacy = false,
+  oldToll = s.lock?.id === 9 && !s.lock.tide,
+) {
+  // Each soul copies the toll, so its growth also multiplies with the tide.
+  const foe = enemies(s)[s.wave];
+  const base = foe.hit + (foe.id === 9 && !oldToll ? 2 : 3) * (s.depth - 1);
   const pace = s.effects.pace ?? 0;
   const pack = s.dungeon && s.wave === 1;
   const flood = s.dungeon && s.wave === 4;
@@ -5968,13 +5983,13 @@ function carryInjury(s, p) {
     ? s.injury + p.hit - p.heal - (p.tonic || 0)
     : 0;
 }
-export function plan(s, legacy = false) {
+export function plan(s, legacy = false, oldToll = false) {
   if (s.lock) return s.lock;
   const foe = enemies(s)[s.wave],
     skill = s.rotation[s.turn % s.rotation.length];
   const hp = foe.hp + Math.round((s.depth - 1) * foe.hp * 0.35);
   const { burn = 0 } = s.effects;
-  const { hit } = incoming(s, legacy);
+  const { hit } = incoming(s, legacy, oldToll);
   const lost = s.injury + hit >= life(s);
   const bell = tagged(skill, "Haunt");
   const combo = comboFor(s.effects, skill);
@@ -6003,12 +6018,21 @@ export function plan(s, legacy = false) {
       ? Math.max(1, direct(0.5))
       : direct(blocked ? 1 - guardReduction / 100 : 1);
   const prevented = blocked || shell || repeat ? direct(1) - dealt : 0;
-  // Bone Ash throws splinters from a raised guard. Flat damage cannot crit.
+  // Flat damage cannot crit. The same combo cracks shell and toll armour.
+  const ash = combo?.needs === "fragments";
   const shatter =
-    hasGuard(s) && s.wounds && combo?.needs === "fragments"
+    (hasGuard(s) || foe.id === 7 || foe.id === 9) && s.wounds && ash
       ? Math.round(hp * 0.1)
       : 0;
-  const damage = burn + dealt + shatter;
+  // Give the Wisp and Ferryman one reply on the introductory floor only.
+  const total = burn + dealt + shatter;
+  const ward =
+    s.depth === 1 &&
+    (foe.id === 8 || foe.id === 9) &&
+    !s.wounds &&
+    !lost &&
+    total > hp / 2;
+  const damage = ward ? Math.floor(hp / 2) : total;
   const alchemy = 1 + s.stats[6] * 0.25;
   const heal = tagged(skill, "Healing")
     ? Math.min(s.injury + hit, Math.round(base * 0.22 * alchemy))
@@ -6016,7 +6040,7 @@ export function plan(s, legacy = false) {
   const effects = {};
   if (foe.id === 6 || foe.id === 9)
     effects.pace =
-      foe.id === 9 && bell
+      foe.id === 9 && (bell || ash)
         ? Math.max(0, (s.effects.pace ?? 0) - 1)
         : Math.min(2, 1 + (s.effects.pace ?? 0));
   if (foe.id === 8) effects.last = skill;
@@ -6031,7 +6055,8 @@ export function plan(s, legacy = false) {
     hp,
     hit,
     damage,
-    ...(s.dungeon ? { drain, repeat, shell } : {}),
+    ...(s.dungeon ? { drain, repeat, shell, ward } : {}),
+    ...(foe.id === 9 ? { tide: true } : {}),
     prevented,
     shatter,
     lost,
@@ -6427,7 +6452,8 @@ export function restore(json, now, checkingParked = false) {
     const atCast = { ...s, xp, lock: null };
     // A locked 0.2.8 patrol finishes once with its own hit and loot.
     if (s.dungeon && s.lock.id < 5) atCast.dungeon = 0;
-    const reference = plan(atCast, legacy);
+    // Keep committed 0.2.9 damage, soul count and old floor scaling.
+    const reference = plan(atCast, legacy, s.lock.id === 9 && !s.lock.tide);
     if (
       s.elapsed < castTime(s) ||
       !number(s.lock.heal) ||
@@ -6502,6 +6528,7 @@ export function forecast(s, rotation, rank = -1, trace = null) {
         damage: p.lost ? 0 : p.damage,
         heal: p.lost ? 0 : p.heal,
         tonic: p.tonic || 0,
+        ward: p.ward,
         drain: p.drain || 0,
         enemy: Math.max(
           0,
@@ -7144,7 +7171,7 @@ function impactFX(p, f, x, y) {
   if (f.age < 0 || f.age >= 23) return;
   const tag = [
     p.crit && "CRIT",
-    p.prevented ? "GUARD" : f.weak && "WEAKNESS",
+    p.ward ? "WARD" : p.prevented ? "GUARD" : f.weak && "WEAKNESS",
     f.over && "OVERKILL",
   ]
     .filter(Boolean)
@@ -8357,9 +8384,9 @@ const defenceRule =
 const riverRules = [
   "Drain restores half the damage received, rounded up, before you cast. Open with Skull.",
   "One more bite each turn, up to three. Defence blocks each bite. Finish quickly with Jar.",
-  "Shell halves physical hits. Firebrand deals 50% extra. In Gauntlet, victory restores HP based on Defence.",
-  "Repeating the previous relic halves its direct damage. Alternate Skull and Jar. Burn still lands in full.",
-  "Each cast raises the tide by one soul, up to two. Each soul adds a hit. Bell lowers the tide by one instead and weakens the next attack. Jar deals 50% extra.",
+  "Shell halves physical hits. Skull → Jar shatters 10% of max HP on top of the combo. Firebrand deals 50% extra. In Gauntlet, victory restores HP based on Defence.",
+  "Repeating the previous relic halves its direct damage. Alternate Skull and Jar. Burn still lands in full. On floor 1 a ward limits the opening cast to half HP.",
+  "Each cast adds one soul, up to two. Each soul adds a hit. Bell or Skull → Jar lowers the tide by one instead. Bell weakens the next hit. Skull → Jar also shatters 10% of max HP. On floor 1 a ward limits the opening cast to half HP.",
 ];
 const tactics = [
   "Start with full HP. Save enough for four more fights.",
@@ -8452,7 +8479,7 @@ function breakdown() {
  ${dirty() ? `<p>Saved rotation · ${prediction(game.rotation)}</p>` : ""}
  <small>${dirty() ? "Proposed" : "Saved"} rotation · HP after each turn</small>
  <table><thead><tr><th>Action</th><th>You</th><th>${foe}</th></tr></thead><tbody>
- ${trace.map((r, j) => `<tr><td>${j + 1}. ${r.name}<span>−${r.hit} HP${r.drain ? " · drained " + r.drain : ""}${r.heal ? " · +" + r.heal + " healed" : ""}${r.tonic ? " · Tonic +" + r.tonic + " HP" : ""} · ${r.damage} damage dealt${r.prevented ? " · " + r.prevented + " blocked" : r.shatter ? " · includes " + r.shatter + " shatter" : ""}</span></td><td>${r.hp}</td><td>${r.enemy}</td></tr>`).join("")}
+ ${trace.map((r, j) => `<tr><td>${j + 1}. ${r.name}<span>−${r.hit} HP${r.drain ? " · drained " + r.drain : ""}${r.heal ? " · +" + r.heal + " healed" : ""}${r.tonic ? " · Tonic +" + r.tonic + " HP" : ""} · ${r.damage} damage dealt${r.ward ? " · ward" : r.prevented ? " · " + r.prevented + " blocked" : r.shatter ? " · includes " + r.shatter + " shatter" : ""}</span></td><td>${r.hp}</td><td>${r.enemy}</td></tr>`).join("")}
  </tbody></table></details>`;
 }
 function editor() {
@@ -8514,7 +8541,7 @@ function interactionMenu(id) {
             : `<small>Find ${lootNames[other]} · Beat ${other === 2 ? "the Watchman" : "Cutpurse"}</small>`;
       return `<section>${direction ? `<small>${direction} ${lootNames[other]}</small>` : ""}
       <b>${shortName(r.from)} → ${shortName(r.to)} · ${r.name}</b>
-      <p>${r.needs === "haunted" ? "Haunted gives" : "Fragments give"} ${shortName(r.to)} +${bonus}% damage.${r.needs === "fragments" ? " Against Fire guard, add 10% of the enemy’s max HP as shatter damage." : ""}${r.burns ? ` Burn adds ${burnDamage(game, r.to)} damage once on the following cast. Alchemy increases it.` : ""}</p>${jump}</section>`;
+      <p>${r.needs === "haunted" ? "Haunted gives" : "Fragments give"} ${shortName(r.to)} +${bonus}% damage.${r.needs === "fragments" ? " Against Fire guard, Mire Crab or the Ferryman, add 10% of max HP as shatter damage. Also remove one soul at the Lock." : ""}${r.burns ? ` Burn adds ${burnDamage(game, r.to)} damage once on the following cast. Alchemy increases it.` : ""}</p>${jump}</section>`;
     })
     .join("");
   return `<details class="recipes"><summary>${id == null ? "How relics work together" : shortName(id) + " interactions · " + pairs.length}</summary>
@@ -8643,7 +8670,7 @@ function inventory() {
     Items: `<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>Dungeons and routes</h3><p>Open Dungeons in the bag after your first key. Both locations remember your build and fight. Only the active dungeon earns loot.</p><p>${gauntletGuide} ${defenceRule}</p><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. ${game.dungeon ? riverRules.join(" ") : "From floor 3, Knucklebone and the Watchman raise Fire guard. " + guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder floor. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "v0.2.9 · Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>Dungeons and routes</h3><p>Open Dungeons in the bag after your first key. Both locations remember your build and fight. Only the active dungeon earns loot.</p><p>${gauntletGuide} ${defenceRule}</p><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Tap a relic pair during combat to inspect its bonus. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>The enemy hits first. Your goblin then casts one skill. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. ${game.dungeon ? riverRules.join(" ") : "From floor 3, Knucklebone and the Watchman raise Fire guard. " + guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder floor. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "v0.2.9a · Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -9122,7 +9149,7 @@ $("#conditions").onclick = () => {
   statusTip.innerHTML = `<form method="dialog" class="row"><h3>Combat effects</h3><button aria-label="Close effects">×</button></form>
   <p data-effect="haunted"><b>Haunted · Coffin Bell</b>${spent === "true" ? "That hit dealt 60% less damage." : "The next enemy hit deals 60% less damage."} Your next Skull deals double damage or your next Jar deals 80% more and applies Burn.</p>
   <p data-effect="burn"><b>Burn · Bell → Jar</b>${burn ? `This burn adds ${burn} damage once.` : `At current power, Burn adds ${burnDamage(game, 1)} damage once.`} It triggers on your next cast. It uses 55% of Jar power, increased by 25% per Alchemy point.</p>
-  <p data-effect="fragments"><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. This combo does not burn.</p>
+  <p data-effect="fragments"><b>Fragments · Lich Skull</b>Use Jar next for 40% more damage. At the Lock this removes a soul. It shatters 10% of max HP against Mire Crab and the Ferryman. This combo does not burn.</p>
   <small>Effects last one turn on the same enemy. Defeat or retreat clears them.</small>`;
   if (readAttack(game))
     statusTip
@@ -9396,7 +9423,14 @@ function paint() {
           (game.effects.pace === 1 ? " soul" : " souls") +
           " · Jar",
     ][species - 5];
-  $("#weak").classList.toggle("guarded", shield);
+  if (left && p.ward)
+    $("#weak").textContent = impact.final ? "Ward broken" : "Ward · 50% cap";
+  else if (left && species === 9 && p.shatter)
+    $("#weak").textContent = "Ash lowers tide";
+  $("#weak").classList.toggle(
+    "guarded",
+    shield || !!(left && p.ward && !impact.final),
+  );
   const effects = cue.effects;
   $("#conditions").dataset.status = cue.status;
   const spent = !!game.effects.haunted && struck && !impact.final && !p.lost;
