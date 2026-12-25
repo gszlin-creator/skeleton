@@ -2075,13 +2075,13 @@ aside > .row:first-child {
   }
 }
 /* The two sides of one race track. Leave the marker's width inside the track. */
-main:not(.open) #deck #order {
-  --chip: 112px;
+main #deck #order {
+  --chip: 90px;
   --line: 24px;
   display: grid;
   grid-template-columns: 100%;
   gap: 0;
-  width: clamp(216px, 24vw, 370px);
+  width: clamp(212px, 35vw, 650px);
   padding: 0;
   border: 0;
   border-left: 2px solid #ffe0a1;
@@ -2115,32 +2115,33 @@ main:not(.open) #deck #order {
 #deck #order b {
   position: absolute;
   top: 0;
-  left: calc((100% - var(--chip)) * var(--distance));
+  left: calc((100% - 22px) * var(--distance));
   display: flex;
   width: var(--chip);
   height: 100%;
   align-items: center;
-  gap: 4px;
-  justify-content: space-between;
+  gap: 2px;
+  justify-content: flex-start;
   color: inherit;
   background: linear-gradient(90deg, #16121a, #221920 90%, transparent);
-  font: 13px Data;
-  padding: 0 5px 0 1px;
+  font: 14px Label;
+  padding: 0 2px 0 1px;
   box-sizing: border-box;
 }
 #deck #order small {
-  font: 16px Label;
+  font: 15px Label;
   letter-spacing: 0;
   color: inherit;
   text-transform: none;
 }
 #deck #order time {
   color: #fff1ce;
+  font-variant-numeric: tabular-nums;
 }
 #deck #order i,
 #deck #order svg {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   flex: none;
   image-rendering: pixelated;
 }
@@ -2161,44 +2162,43 @@ main:not(.open) #deck #order {
 #deck #order.settled .foeMove time {
   display: none;
 }
-#order[data-affliction="haunted"] svg {
+#order[data-affliction="haunted"] b svg {
   color: #e3b1ff;
   filter: drop-shadow(0 0 3px #bc6afd);
 }
-#order[data-affliction="burn"] svg {
+#order[data-affliction="burn"] b svg {
   color: #ff8652;
   filter: drop-shadow(0 0 3px #f33);
 }
-#order[data-affliction="fragments"] svg {
+#order[data-affliction="fragments"] b svg {
   color: #fff0cd;
   filter: drop-shadow(0 0 2px #ffdb93);
 }
 @media (max-aspect-ratio: 3/5) {
-  main:not(.open) #deck #order {
+  main #deck #order {
     width: 90%;
   }
 }
 @media (max-width: 1000px), (max-height: 530px) {
-  main:not(.open) #deck #order {
-    --chip: 96px;
+  main #deck #order {
+    --chip: 80px;
     --line: 20px;
   }
   #deck #order small {
-    font-size: 14px;
+    font-size: 13px;
   }
   #deck #order b {
-    font-size: 11px;
-    gap: 2px;
+    font-size: 13px;
   }
   #deck #order i,
   #deck #order svg {
-    width: 17px;
-    height: 17px;
+    width: 15px;
+    height: 15px;
   }
 }
 @media (orientation: landscape) and (max-width: 740px) {
-  main:not(.open) #deck #order {
-    width: 30vw;
+  main #deck #order {
+    width: 32vw;
     --line: 18px;
   }
 }
@@ -3300,6 +3300,45 @@ main.chapel.open aside.editing {
   color: var(--mint);
   font: 16px Label;
 }
+/* A shared scale under the fight, including while drafting a build. */
+main #deck #order{container-type:inline-size;overflow:clip}
+#deck #order .upcoming:not([hidden]){
+ position:absolute;top:0;height:100%;display:flex;align-items:center;gap:3px;
+ left:calc((100% - 22px)*var(--distance));color:inherit;font-style:normal;
+}
+#deck #order .upcoming small{display:none}
+#deck #order .upcoming i,#deck #order .upcoming svg{width:14px;height:14px}
+#deck #order span:not([data-priority=""]) b:after{
+ content:attr(data-priority);font:12px Data;border-radius:50%;background:#f9dfa7;
+ color:#231422;width:15px;height:15px;text-align:center;flex-shrink:0;
+}
+@container (min-width: 395px){
+ #deck #order .upcoming small{display:block;font-size:13px}
+ #deck #order .upcoming{max-width:calc(100% - (100% - 22px)*var(--distance));overflow:hidden}
+}
+@container (max-width: 254px){
+ #deck #order b{width:62px;gap:2px}
+ #deck #order b small{display:none}
+}
+main.chapel.open #deck{display:block;position:absolute;bottom:4%;left:3%;width:calc(94% - var(--w));z-index:2;pointer-events:none}
+main.chapel.open #deck #order{width:100%;display:grid;position:relative;left:auto;bottom:auto;background:#17121be6}
+main.chapel.open #deck #skill{display:none}
+main.chapel.open .vitals{bottom:17%}
+@media(max-width:920px),(max-aspect-ratio:1/1){
+ main.chapel.open #deck{bottom:auto;top:var(--window);transform:translateY(-100%);left:0;width:100%}
+ main.chapel.open #deck #order{--line:19px}
+ main.chapel.open canvas{height:calc(var(--window) - 34px)}
+}
+@media(orientation:landscape) and (max-height:540px){
+ main.chapel.open #deck{left:1%;width:44%;top:auto;bottom:3%;transform:none}
+ main.chapel.open canvas{height:min(100%,47vw)}
+}
+@media(orientation:portrait) and (min-aspect-ratio:6001/10000){
+ main:not(.open) #deck #order{width:51vw}
+}
+@media(orientation:landscape) and (min-width:741px) and (max-width:1000px){
+ main:not(.open) #deck #order{width:31vw}
+}
 .binding {
   background:
     repeating-linear-gradient(110deg, #351b190a 0 2px, #190b1130 3px 5px),
@@ -3623,6 +3662,7 @@ export function raster(
   refined = false,
   motion = null,
   pickup = 0,
+  acting = null,
 ) {
   // Victory poses use the encounter clock, independent of the walk cycle.
   const perk = [1, 4, 5, 3, 1][pickup - 39] ?? 0;
@@ -3667,6 +3707,7 @@ export function raster(
     hip[0] = motion.hip[0];
     hip[1] = 16 + stand * 2 + motion.hip[1];
   }
+  if (acting?.crouch) hip[1] -= acting.crouch;
   const spine = add(hip, [0, 5, 3]),
     chest = add(spine, [0, 4, 4]);
   if (motion) motion.chest.forEach((d, i) => (chest[i] += d));
@@ -3681,6 +3722,7 @@ export function raster(
     ramps,
     undefined,
     merchant,
+    acting,
   );
   part(1);
   // Pelvis and paired legs. Solve the knee along the forward pole.
@@ -3735,6 +3777,10 @@ export function raster(
     }
     const axis = sub(ankle, joint),
       pole = unit(cross([1, 0, 0], axis));
+    if (acting?.kick) {
+      ankle[1] += side > 0 ? acting.kick : 0;
+      ankle[2] -= side < 0 ? acting.kick : 0;
+    }
     const knee = add(
       mix(joint, ankle, 0.48),
       add(mul(pole, -sqrt(max(5, 87 - (hypot(...axis) / 2) ** 2))), [
@@ -3898,7 +3944,7 @@ export function raster(
         egg(clothPoint(a, b, 1.32), 0.71, 0.77, 0.7, "gold");
     }
   }
-  const grip = add(chest, [-11, -2.5, 5]);
+  const grip = acting?.grip ?? add(chest, [-11, -2.5, 5]);
   for (const theta of [-2.38, 1.98]) {
     for (let j = -7; j < 8; j++) {
       const b = j * 0.19;
@@ -3912,6 +3958,7 @@ export function raster(
     }
     egg(clothPoint(theta, 0.04, 1.3), 1.6, 1.9, 1.5, "gold");
   }
+  if (acting?.layer === "load") return { rgba: finish(), bag: view(bag) };
   if (merchant) {
     // The ridges fan out from the fist. Start on the moving bag, let
     // the middle sag under its own weight and gather at the wrist.
@@ -3968,12 +4015,15 @@ export function raster(
         [9, 17, 17],
       ][pickup - 48];
       if (reach) wrist.splice(0, 3, ...reach);
+      if (acting?.hand) wrist.splice(0, 3, ...acting.hand);
       hand = view(wrist);
     }
     const elbow =
       side < 0
         ? add(shoulder, [-7, -7, -1])
         : add(mix(shoulder, wrist, 0.5), [2, 1, -4]);
+    if (acting?.hand)
+      elbow.splice(0, 3, ...add(mix(shoulder, wrist, 0.5), [side * 4, -3, -2]));
     if (motion?.elbow && side > 0)
       motion.elbow.forEach((v, i) => (elbow[i] += v));
     bone(shoulder, elbow, 3.5, 2.4, painted ? "sleeve" : "green");
@@ -4021,7 +4071,10 @@ export function raster(
       else
         bone(
           add(wrist, [j, 0, 0]),
-          add(wrist, [j * 2, -1.5, 4 - abs(j)]),
+          add(
+            wrist,
+            acting?.halt ? [j * 2, 4 - abs(j), 0] : [j * 2, -1.5, 4 - abs(j)],
+          ),
           0.98,
           0.65,
           "green",
@@ -4036,7 +4089,7 @@ export function raster(
   }
   const look =
     (painted ? -0.12 : -0.52) +
-    (motion?.look ?? 0) +
+    (acting?.look ?? motion?.look ?? 0) +
     perk * 0.045 +
     0.1 * stand -
     (merchant ? 0.34 : 0.52) * front +
@@ -4201,12 +4254,18 @@ export function studio(
   ramps = paintedMaterials,
   surface,
   clustered = false,
+  acting = null,
 ) {
   const pixels = new Uint32Array(W * H),
     depth = new Float32Array(W * H).fill(-999);
   const groups = new Uint8Array(W * H);
   let group = 1;
   const view = (v) => {
+    const pitch = acting?.pitch;
+    if (pitch) {
+      const [a, b, c] = v;
+      v = [a, b * cos(pitch) - c * sin(pitch), c * cos(pitch) + b * sin(pitch)];
+    }
     let [x, y, z] = yaw(v, angle);
     return [x, 0.977 * y - 0.213 * z, 0.213 * y + 0.977 * z];
   };
@@ -4285,11 +4344,21 @@ export function studio(
   }
   // A surface of revolution between two joint centres with variable end radii.
   function mesh(pos, X, Y, Z, profile, material, textured = false) {
+    if (
+      (acting?.layer === "load" && group !== 5) ||
+      (acting?.layer === "body" && group === 5)
+    )
+      return;
     let prev;
     const o = view(pos),
       A = view(X),
       B = view(Y),
       C = view(Z);
+    if (acting?.pitch) {
+      const pivot = view([0, 16, 0]);
+      o[0] -= pivot[0];
+      o[1] += 25 - pivot[1];
+    }
     for (const [h, r, tilt] of profile) {
       const row = rings.map(([s, c]) => {
         const f = (j) => o[j] + r * (s * A[j] + c * C[j]) + h * B[j];
@@ -4533,7 +4602,7 @@ pattern("ooze", (x, y, z, l) => {
     l + 0.58 * ridge + 0.32 * C(12 * z + y * 7),
   );
 });
-export function creature(id, k = 0, orbit = 0, prowl = false) {
+export function creature(id, k = 0, orbit = 0, prowl = false, rest = 0) {
   const width = 128,
     height = 80,
     origin = 64,
@@ -4574,15 +4643,15 @@ export function creature(id, k = 0, orbit = 0, prowl = false) {
     const big = id === 1,
       f = big ? "umber" : "fur",
       b = big ? 1 : 0;
-    const rump = [0, 12 + 5 * b + breath - 7 * fall, -6 - 2 * b];
+    const rump = [0, 12 + 5 * b + breath - 7 * fall - 4 * rest, -6 - 2 * b];
     const chest = [
       0,
-      11 + 3 * b + breath - 2 * prepare + recoil - 7 * fall,
-      5 + strike * 2,
+      11 + 3 * b + breath + 4 * rest - 2 * prepare + recoil - 7 * fall,
+      5 + strike * 2 - 5 * rest,
     ];
     const head = plus(chest, [
       0,
-      2 + breath - 2 * strike + recoil,
+      2 + breath - 2 * strike + recoil + rest,
       6 + 2 * b + 2 * strike,
     ]);
     const h = local(head);
@@ -4644,6 +4713,7 @@ export function creature(id, k = 0, orbit = 0, prowl = false) {
         const foot = [
           s * (6 + 3 * b),
           1 +
+            (front ? 6 : 0) * rest +
             (move * 4 * Math.max(0, S(stride)) + reach * (5 + breath)) * alive,
           (front ? 11 : -11) + move * 4 * C(stride) + strike * (front ? 4 : -3),
         ];
@@ -5547,7 +5617,15 @@ function show(index, combat = null) {
   const strike =
     combat?.strike ?? strikeTick(index, combat?.afterWin && !combat.wounds);
   const enemyK = floor((strike * actorFPS) / 24);
-  const attack = ease((strike - 32) / 11) - ease((strike - 47) / 18);
+  // Keep both actors readable when a lunge and a relic land together.
+  // Hits retain their simulation times. Shorten only the stride.
+  const gap =
+    combat?.strikeEvent && combat.contact
+      ? Math.abs(combat.strikeEvent.at - combat.contact)
+      : Infinity;
+  const attack =
+    (ease((strike - 32) / 11) - ease((strike - 47) / 18)) *
+    (0.4 + 0.6 * ease((gap - 350) / 700));
   const recoil = ease((strike - 42) / 4) - ease((strike - 48) / 15);
   const damage = cast ? steps.filter((h) => index >= h).length : 0;
   const impact = combat
@@ -9451,14 +9529,16 @@ backdrop.alt = "";
 main.prepend(backdrop);
 main.insertAdjacentHTML("beforeend", '<button id="order"></button>');
 $("#order").onclick = (e) =>
-  e.target.closest(".foeMove")
-    ? openEffects(false)
-    : openBag(
-        -3,
-        Number(
-          e.target.closest("[data-index]")?.dataset.index ?? displayTurn(),
-        ),
-      );
+  !panel.hidden
+    ? undefined
+    : e.target.closest(".foeMove")
+      ? openEffects(false)
+      : openBag(
+          -3,
+          Number(
+            e.target.closest("[data-index]")?.dataset.index ?? displayTurn(),
+          ),
+        );
 $("#skill").insertAdjacentHTML("beforebegin", '<div id="deck"></div>');
 $("#deck").append($("#skill"), $("#order"));
 
@@ -9910,7 +9990,7 @@ function inventory() {
     Items: `${game.bag[4] ? collectionView() : ""}<section class="keepsakes"><small>Collection only · cannot be equipped</small>${items || "<p>No keepsakes yet.</p>"}</section>`,
     Hunts: tab === "Hunts" ? huntList() : "",
     Record: tab === "Record" ? fieldBook() : "",
-    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items. A new curiosity source pays 20 gold and adds 2 gold to wins against its paired enemy in the other dungeon. Repeat finds pay 6 gold.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>Dungeons and routes</h3><p>Open Dungeons in the bag after your first key. Both locations remember your build and fight. Only the active dungeon earns loot.</p><p>${gauntletGuide} ${defenceRule}</p><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Mint shows cooldown. Gold shows the cast. On release, the bar switches to your next skill. Tap Effects for current durations or open Relics for combinations. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>Both icons race to the left line. The shorter countdown hits first. Gold entries are enemy hits. Tap one to see its timing. Green entries are relic impacts. Tap yours to edit the rotation. Cooldown begins at release, so your previous skill can still be in flight. Each enemy has a first strike and its own interval. The Merchant casts every 6 seconds before Haste. A killing cast cancels later hits. Ties favour you. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. ${game.dungeon ? riverRules.join(" ") : "From floor 3, Knucklebone and the Watchman raise Fire guard. " + guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder floor. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "v0.2.11 · Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
+    Guide: `<div class="guide"><h3>Loot &amp; copies</h3><p>After your first clear, open Hunts to mark one enemy. A mark trades its chance of a collectible for a guaranteed relic copy. After five unmarked wins without a creature’s first curiosity, its next chance rises by one percentage point per miss, up to +15 points. Marking pauses this progress. Finding it restores the usual odds for that creature. Extra copies permanently add power at 1, 3, 6, 10 and so on. Materials and curiosities stay in Items. A new curiosity source pays 20 gold and adds 2 gold to wins against its paired enemy in the other dungeon. Repeat finds pay 6 gold.</p><div class="rarityKey">${rarities.map(([name, color]) => `<span style="color:${color}">${name}</span>`).join("")}</div><h3>Dungeons and routes</h3><p>Open Dungeons in the bag after your first key. Both locations remember your build and fight. Only the active dungeon earns loot.</p><p>${gauntletGuide} ${defenceRule}</p><h3>How combat works</h3><p>Coral numbers show incoming damage. Mint marks a weakness hit, gold a critical. Multi-hit casts count up to one total. Mint shows cooldown. Gold shows the cast. On release, the bar switches to your next skill. Tap Effects for current durations or open Relics for combinations. Damage totals already include Burn. Overkill means at least half the enemy’s full HP in excess damage.</p><p>Both icons race to the left line. The shorter countdown hits first. Smaller icons show the next actions over roughly 12 seconds if both survive. Numbers 1 and 2 mark close hits. With the bag open you see the live build until you apply changes. Gold entries are enemy hits. Tap one to see its timing. Green entries are relic impacts. Tap yours to edit the rotation. Cooldown begins at release, so your previous skill can still be in flight. Each enemy has a first strike and its own interval. The Merchant casts every 6 seconds before Haste. A killing cast cancels later hits. Ties favour you. Your saved slots repeat from left to right. After the first clear, choose whether to keep cycling or restart at slot 1 on each new enemy. ${game.dungeon ? riverRules.join(" ") : "From floor 3, Knucklebone and the Watchman raise Fire guard. " + guardRule}</p><p>After two retreats against one enemy you take 10% less damage. Each further retreat adds 10% up to 50%. Victory resets this benefit. Beat the Watchman for a key and a harder floor. The first key also unlocks the Bell and slot 4. Level 4 unlocks slot 5.</p><h3>Level ${level(game)} · ${game.xp} XP</h3><p>Specialities share 20 Focus. Each specialist point uses a stat point and one Focus. Save up to three builds in Loadouts. Every 50 XP adds 5 HP, 2 power and 2 stat points. Physical relics use Attack. Magic relics use Magic. Alchemy improves healing and burns.</p><p>${volatile ? "Temporary session. Storage unavailable." : "v0.2.11a · Saved on this device. You can earn up to four hours of progress away. After a minute away, reopen Last haul in the bag. Pause stops progress."}</p></div>`,
   };
   const tabs = Object.keys(content)
     .map(
@@ -10007,7 +10087,7 @@ function renderPage() {
         : i === -5
           ? "Loadouts"
           : i === -4
-            ? "The haul"
+            ? "The Haul"
             : i === -2
               ? "The Merchant"
               : i === -3
@@ -10557,7 +10637,7 @@ function describeEffects(p, impact, cue, struck, wait) {
   const [start, period] = tempos[p.id];
   const timing = ended
     ? ""
-    : `<small>First strike ${start / 1000}s · every ${period / 1000}s</small><p>Next hits in ${(Math.ceil(wait/100)/10).toFixed(1)}s and ${(Math.ceil((wait+period)/100)/10).toFixed(1)}s. Both race left. Gold is the enemy. Green is your relic. Shortest countdown lands first. ${e.haunted&&!spent?"Purple marks Haunted. ":e.burn?"Flame marks Burn. ":e.fragments?"Bone white marks Fragments. ":""} Times assume both survive. A finishing blow cancels later hits.</p>`;
+    : `<small>First strike ${start / 1000}s · every ${period / 1000}s</small><p>Next hits in ${(Math.ceil(wait / 100) / 10).toFixed(1)}s and ${(Math.ceil((wait + period) / 100) / 10).toFixed(1)}s. Both race left. Gold is the enemy. Green is your relic. Shortest countdown lands first. For close hits, 1 lands before 2. ${e.haunted && !spent ? "Purple marks Haunted. " : e.burn ? "Flame marks Burn. " : e.fragments ? "Bone white marks Fragments. " : ""} Times assume both survive. A finishing blow cancels later hits.</p>`;
   const summary =
     $("#news").dataset.cue && statusTip.dataset.combat === "yes"
       ? `<p class="snapshot">${$("#news b").textContent} · ${$("#news span span").textContent}</p>`
@@ -10705,9 +10785,7 @@ function showLootNotice(t, won, loot) {
 
 // Keep releases and impacts distinct. The skill panel advances on release.
 // The shared queue retains a flying projectile until its damage lands.
-// Each lane races towards the same impact line. The front marker is
-// scaled by that action's interval, including the shorter opening wind-up.
-// Keep the exact countdown on the marker when different speeds cross.
+// Two lanes share an impact line and an exact scale near contact.
 const attackGlyphs = [
   "M1 3h14v2h-2v5h-2V7H9V5H7v2H5v5H3V5H1zm3 11h8v-2H4z",
   "M1 7h8V3h2v2h2v2h2v2h-2v2h-2v2H9V9H1z",
@@ -10716,7 +10794,9 @@ const attackGlyphs = [
   "M12 1h3v4h-2v2h-2v2H9v2h2v2H8v-1H6v2H4v2H1v-3h2v-2h2V9H3V7h2v1h2V6h2V4h2V2h1z",
   "M7 1h2v2h2v2h1v5h2v2H2v-2h2V5h1V3h2zM6 13h4v2H6z",
 ];
-function paintQueue(p, wait, span, label, ended, effects) {
+const reduceQueueMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const previousWait = [Infinity, Infinity];
+function paintQueue(p, wait, period, label, ended, effects) {
   const queue = $("#order");
   const future = { stats: game.pending ?? game.stats };
   const contact = (p.contact ?? contactTime(game, p.skill)) - game.elapsed;
@@ -10726,20 +10806,44 @@ function paintQueue(p, wait, span, label, ended, effects) {
   const time = current
     ? contact
     : duration(game) - game.elapsed + contactTime(future, id);
-  const key = [p.id, label, index, id, ended].join("/");
-  if (queue.dataset.order !== key) {
-    queue.dataset.order = key;
+  // Keep independent markers alive across changes to the opposite lane.
+  if (!queue.children.length)
+    queue.innerHTML =
+      '<span class="foeMove"></span><span class="myMove"></span>';
+  const [foe, mine] = queue.children;
+  const move = ended ? (p.won ? "Cleared" : "Retreat") : label;
+  if (foe.dataset.move !== move) {
+    foe.dataset.move = move;
     const path = attackGlyphs[[0, 1, 2, 3, 4, 3, 0, 2, 3, 5][p.id]];
-    queue.innerHTML = `<span class="foeMove"><b><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg><small>${ended ? (p.won ? "Cleared" : "Retreat") : label}</small><time></time></b></span><span class="myMove" data-index="${index}"><b>${symbol(id)}<small>${shortName(id)}</small><time></time></b></span>`;
+    foe.innerHTML = `<b><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg><small>${move}</small><time></time></b>`;
   }
-  function position(lane, remaining, interval) {
+  mine.dataset.index = index;
+  if (mine.dataset.skill !== String(id)) {
+    mine.dataset.skill = id;
+    mine.innerHTML = `<b>${symbol(id)}<small>${shortName(id)}</small><time></time></b>`;
+  }
+  // Move at each side's own tempo on approach. Align the final four
+  // seconds, including tie breaks, so close races read consistently.
+  function distance(ms, enemy) {
+    return ms <= 4000
+      ? ms / 12000
+      : 1 / 3 + (ms - 4000) / (2 * (enemy ? period : duration(future)));
+  }
+  const close = !ended && Math.abs(wait - time) <= 600;
+  const first = wait < time ? 0 : 1;
+  function position(lane, remaining) {
     const actor = queue.children[lane];
-    // Compress the approach according to speed, then align the final
-    // four seconds so the icon nearest the line always wins a close race.
-    const fraction =
-      remaining <= 4000
-        ? remaining / 6400
-        : 0.625 + 0.375 * clamp((remaining - 4000) / (interval - 4000));
+    // A fresh countdown can repeat the very same move. Ignore small timing
+    // changes from Haste and slot edits. Never tween a marker back up the bar.
+    if (remaining > previousWait[lane] + 1000 && !reduceQueueMotion.matches)
+      actor.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 250,
+        easing: "ease-in-out",
+      });
+    previousWait[lane] = remaining;
+    const fraction = clamp(distance(remaining, lane === 0));
+    actor.dataset.priority = close ? (lane === first ? "1" : "2") : "";
+    actor.firstElementChild.dataset.priority = actor.dataset.priority;
     actor.style.setProperty("--distance", fraction);
     actor.querySelector("time").textContent =
       (Math.ceil(remaining / 100) / 10).toFixed(1) + "s";
@@ -10754,9 +10858,49 @@ function paintQueue(p, wait, span, label, ended, effects) {
         : effects.fragments
           ? "fragments"
           : "";
-  position(0, ended ? 0 : wait, span);
-  // Allow for the extra 375 ms before the last skeleton connects.
-  position(1, time, duration(current ? game : future) + 375);
+  position(0, ended ? 0 : wait);
+  position(1, time);
+  function preview(lane, n, ms, skill, slot) {
+    let marker = lane.querySelectorAll(".upcoming")[n];
+    if (!marker) {
+      marker = document.createElement("em");
+      marker.className = "upcoming";
+      lane.append(marker);
+    }
+    const offset = distance(ms, skill === null);
+    marker.hidden = offset >= 1;
+    if (marker.hidden) return;
+    const name = skill === null ? label : shortName(skill);
+    if (marker.dataset.name !== name) {
+      marker.dataset.name = name;
+      marker.innerHTML =
+        (skill === null ? foe.querySelector("svg").outerHTML : symbol(skill)) +
+        "<small>" +
+        name +
+        "</small>";
+    }
+    if (slot !== undefined) marker.dataset.index = slot;
+    marker.style.setProperty("--distance", offset);
+    marker.style.opacity = 0.8 * clamp((1 - offset) * 25);
+  }
+  let prev = id,
+    at = time,
+    slot = index;
+  for (let n = 0; n < 2; n++) {
+    preview(foe, n, ended ? Infinity : wait + period * (n + 1), null);
+    slot =
+      current && n === 0
+        ? nextSlot(game, p)
+        : (slot + 1) % game.rotation.length;
+    const skill = game.rotation[slot];
+    at +=
+      (current && n === 0
+        ? duration(game) - contactTime(game, prev)
+        : duration(future) - contactTime(future, prev)) +
+      contactTime(future, skill);
+    preview(mine, n, at, skill, slot);
+    prev = skill;
+  }
 }
 function paint() {
   const t = visualTick(),
@@ -10853,12 +10997,6 @@ function paint() {
     (result.attacks ? (game.enemyDue ?? windup) : 1500) +
     landed.length * period;
   const wait = Math.max(0, due - game.elapsed);
-  const interval =
-    landed.length || game.enemyDue !== undefined
-      ? period
-      : result.attacks
-        ? windup
-        : 1500;
   const imminent = upcoming?.hit ?? move.hit;
   const label = move.heavy ? "Heavy" : roster[species][2];
   $("#attack").textContent = !left
@@ -10959,7 +11097,7 @@ function paint() {
     ? game.rotation[(slotIndex + 1) % game.rotation.length]
     : following(game, p);
   $("#skill").dataset.index = slotIndex;
-  paintQueue(p, wait, interval, label, !left || dead, effects);
+  paintQueue(p, wait, period, label, !left || dead, effects);
   $("#next i").style.cssText = iconStyle(next);
   $("#next span").textContent = relics[next][1];
   $("#next small").textContent =
