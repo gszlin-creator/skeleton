@@ -10476,7 +10476,8 @@ function skillDot(x, y, color, w = 1, h = w) {
 }
 
 // Feather only the outer coverage. Keep the interior clusters nearest-neighbour.
-function finishSkill(layer, edge, index, left, top, cool = false) {
+const skillRecovery = 0.15;
+function finishSkill(layer, edge, index, left, top, cool = false, recovery = skillRecovery) {
   const paint = layer.getContext("2d");
   const {width, height} = edge.canvas;
   paint.save();
@@ -10488,7 +10489,7 @@ function finishSkill(layer, edge, index, left, top, cool = false) {
   light.addColorStop(0.55, "#ffca8115");
   light.addColorStop(1, cool ? "#69969f80" : "#967adc73");
   paint.fillStyle = light;
-  paint.globalAlpha = 0.18 + 0.26 * chapelFlicker(index);
+  paint.globalAlpha = (1 - recovery) * (0.18 + 0.26 * chapelFlicker(index));
   paint.fillRect(0, 0, layer.width, layer.height);
   paint.restore();
   edge.clearRect(0, 0, width, height);
@@ -10498,6 +10499,14 @@ function finishSkill(layer, edge, index, left, top, cool = false) {
   edge.globalCompositeOperation = "destination-in";
   edge.imageSmoothingEnabled = true;
   edge.drawImage(layer, 0, 0, width, height);
+  // Recover 15% of the missing coverage behind solid sprite edges. Transparent
+  // texels stay clear and the original animation still controls entry and exit.
+  if (recovery) {
+    edge.globalCompositeOperation = "destination-over";
+    edge.globalAlpha = recovery;
+    edge.imageSmoothingEnabled = false;
+    edge.drawImage(layer, 0, 0, width, height);
+  }
   edge.restore();
   ctx.save();
   ctx.shadowBlur = 12;
