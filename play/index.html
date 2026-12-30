@@ -21025,8 +21025,10 @@ function createLoom(room, parts) {
     c.save();
     c.scale(1.25, 720 / 504);
     if (n === 1) {
+      c.save();
       c.translate(0, -515);
       cut(c, room, "M777 555 L988 540 L992 729 L778 730 Z");
+      c.restore();
     }
     if (n >= 1 && n <= 3) {
       c.translate(0, -1020);
